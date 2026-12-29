@@ -1,0 +1,2412 @@
+<!DOCTYPE html>
+<html lang="ko" data-wide>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>김병철 강화하기</title>
+<meta name="description" content="세마고등학교 교정에서 먹이를 주며 빨간 ㄱ 김병철을 +25 전지전능한 창조주까지 강화하는 웹게임!">
+<meta property="og:title" content="김병철 강화하기">
+<meta property="og:description" content="먹이 주고 강화해서 +25 창조주까지 키워 보세요!">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Do+Hyeon&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard/dist/web/static/pretendard.css">
+
+<style>
+  /*
+    Look exploration:
+    1. 세마고등학교 sunset courtyard — warm golden-dusk sky fading into deep navy, modern 5-story 본관 with glowing windows & "세마고등학교" signboard, skybridge (구름다리) to 다겸관 dorm, little pond, and floating embers/lights behind the evolving red ㄱ 김병철.
+    2. Classroom chalkboard — dusty green slate with chalk lines.
+    3. Forge interior — dark iron anvil chamber.
+
+    Chosen: 세마고등학교 sunset courtyard.
+    Requested directly by the user. Warm dusk sky + glowing classroom windows make the school unmistakably alive while keeping crisp contrast for the red ㄱ character and bottom forge controls.
+  */
+
+  :root {
+    --bg: #141724;
+    --bg-elev: rgba(23, 25, 38, 0.88);
+    --border: rgba(255, 226, 185, 0.16);
+    --border-strong: rgba(255, 200, 120, 0.34);
+    --text: #f7f3ee;
+    --text-dim: #c7bfb6;
+    --text-mute: #948b84;
+    --ember: #f26b21;
+    --ember-hot: #ffab5e;
+    --food: #ffcf5c;
+    --shard: #ff7aa2;
+    --ok: #5be095;
+    --stay: #e8c468;
+    --danger: #ff6464;
+    --shield: #6bc4ff;
+    --font-display: 'Black Han Sans', 'Do Hyeon', 'Pretendard', sans-serif;
+    --font-body: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bot: env(safe-area-inset-bottom, 0px);
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    user-select: none;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-body);
+    overflow: hidden;
+    overscroll-behavior: none;
+  }
+
+  /* Full-screen 세마고등학교 sunset backdrop */
+  .school-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    overflow: hidden;
+    pointer-events: none;
+    background: linear-gradient(180deg, #1b2848 0%, #3a355c 30%, #8a5064 58%, #d48863 74%, #252b36 74%, #181c26 100%);
+  }
+  .school-bg svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+  .school-vignette {
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background:
+      linear-gradient(180deg, rgba(14, 18, 34, 0.56) 0%, rgba(14, 18, 34, 0.14) 30%, rgba(14, 18, 34, 0.18) 60%, rgba(12, 14, 22, 0.72) 100%);
+  }
+
+  #fx-canvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 1;
+    pointer-events: none;
+  }
+
+  .app {
+    position: relative;
+    z-index: 2;
+    display: flex;
+    flex-direction: column;
+    height: 100dvh;
+    max-width: 560px;
+    margin: 0 auto;
+    padding-top: calc(var(--safe-top) + 10px);
+    padding-bottom: calc(var(--safe-bot) + 12px);
+    padding-left: 16px;
+    padding-right: 16px;
+  }
+
+  .app.shake-sm { animation: shakeSm 0.22s ease; }
+  .app.shake-lg { animation: shakeLg 0.45s cubic-bezier(.36,.07,.19,.97); }
+  @keyframes shakeSm {
+    0%, 100% { transform: translate(0, 0); }
+    25% { transform: translate(-3px, 2px); }
+    50% { transform: translate(3px, -2px); }
+    75% { transform: translate(-2px, 1px); }
+  }
+  @keyframes shakeLg {
+    0%, 100% { transform: translate(0, 0); }
+    12% { transform: translate(-9px, 5px); }
+    26% { transform: translate(9px, -6px); }
+    40% { transform: translate(-7px, -4px); }
+    54% { transform: translate(6px, 5px); }
+    70% { transform: translate(-4px, 2px); }
+    85% { transform: translate(3px, -1px); }
+  }
+
+  /* Top bar */
+  .top-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-height: 44px;
+    flex-shrink: 0;
+  }
+
+  .res-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    background: rgba(18, 22, 34, 0.86);
+    border: 1px solid var(--border-strong);
+    border-radius: 999px;
+    padding: 6px 11px 6px 9px;
+    font-family: var(--font-mono);
+    font-weight: 700;
+    font-size: 13px;
+    min-height: 38px;
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+    transition: transform 0.12s ease;
+    white-space: nowrap;
+  }
+  .pill.pop { transform: scale(1.1); }
+  .pill.food { color: var(--food); }
+  .pill.shard {
+    color: var(--shard);
+    border-color: rgba(255, 122, 162, 0.42);
+  }
+  .pill-unit {
+    font-family: var(--font-body);
+    font-size: 11px;
+    font-weight: 600;
+    opacity: 0.9;
+  }
+
+  .food-icon, .shard-gem {
+    width: 16px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+
+  .top-actions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .icon-btn {
+    height: 38px;
+    min-width: 38px;
+    padding: 0 9px;
+    border-radius: 11px;
+    border: 1px solid var(--border);
+    background: rgba(18, 22, 34, 0.82);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    cursor: pointer;
+    transition: background 0.12s, transform 0.1s, border-color 0.12s;
+  }
+  .icon-btn:active {
+    transform: scale(0.94);
+    background: rgba(42, 48, 70, 0.95);
+    border-color: var(--border-strong);
+  }
+  .icon-btn svg {
+    width: 16px;
+    height: 16px;
+    stroke: currentColor;
+    fill: none;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+  .icon-btn.muted { color: var(--text-mute); }
+  .codex-count {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--food);
+  }
+
+  /* Header */
+  .char-header {
+    text-align: center;
+    margin-top: 8px;
+    flex-shrink: 0;
+  }
+  .tier-row {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+  }
+  .level-badge {
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: 0.5px;
+    color: var(--ember-hot);
+    text-shadow: 0 2px 12px rgba(0, 0, 0, 0.75);
+  }
+  .rarity-tag {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    border: 1px solid currentColor;
+    background: rgba(14, 18, 30, 0.65);
+  }
+  .char-name {
+    font-family: var(--font-display);
+    font-size: clamp(26px, 7.2vw, 36px);
+    line-height: 1.15;
+    margin: 4px 0 3px;
+    color: #fffaf4;
+    text-shadow: 0 3px 16px rgba(10, 12, 22, 0.85);
+  }
+  .char-desc {
+    font-size: 13px;
+    color: #f0e8de;
+    margin: 0;
+    min-height: 18px;
+    text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  }
+
+  /* Stage */
+  .stage {
+    position: relative;
+    flex: 1;
+    min-height: 195px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin: 4px 0;
+  }
+
+  .aura-ring {
+    position: absolute;
+    width: min(72vw, 286px);
+    height: min(72vw, 286px);
+    border-radius: 50%;
+    background: radial-gradient(circle, var(--aura-color, rgba(255, 90, 75, 0.28)) 0%, transparent 68%);
+    filter: blur(8px);
+    transition: background 0.35s ease;
+    animation: auraPulse 3s ease-in-out infinite;
+    pointer-events: none;
+  }
+  @keyframes auraPulse {
+    0%, 100% { transform: scale(0.94); opacity: 0.78; }
+    50% { transform: scale(1.07); opacity: 1; }
+  }
+
+  .hero-wrap {
+    position: relative;
+    z-index: 3;
+    width: min(56vw, 220px);
+    height: min(56vw, 220px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    animation: heroFloat 3.1s ease-in-out infinite;
+    cursor: pointer;
+    transition: filter 0.25s ease;
+  }
+  @keyframes heroFloat {
+    0%, 100% { transform: translateY(0) rotate(-1.5deg); }
+    50% { transform: translateY(-9px) rotate(1.5deg); }
+  }
+  .hero-wrap.charging {
+    animation: heroCharge 0.36s ease-in-out infinite;
+    filter: brightness(1.32) drop-shadow(0 0 18px rgba(255, 195, 90, 0.95));
+  }
+  @keyframes heroCharge {
+    0%, 100% { transform: translateY(0) scale(1.04) rotate(-3deg); }
+    25% { transform: translateY(2px) scale(0.95) rotate(3deg); }
+    50% { transform: translateY(-4px) scale(1.05) rotate(-2deg); }
+    75% { transform: translateY(2px) scale(0.96) rotate(2deg); }
+  }
+  .hero-wrap.hit-ok {
+    animation: hitOk 0.55s cubic-bezier(.18,.89,.32,1.28);
+  }
+  @keyframes hitOk {
+    0% { transform: scale(0.82) translateY(10px); filter: brightness(2.5); }
+    45% { transform: scale(1.18) translateY(-14px); filter: brightness(1.65); }
+    100% { transform: scale(1) translateY(0); filter: brightness(1); }
+  }
+  .hero-wrap.hit-super {
+    animation: hitSuper 0.72s cubic-bezier(.18,.89,.32,1.28);
+  }
+  @keyframes hitSuper {
+    0% { transform: scale(0.76) translateY(12px) rotate(-8deg); filter: brightness(2.8) drop-shadow(0 0 26px rgba(100, 230, 255, 0.95)); }
+    35% { transform: scale(1.26) translateY(-20px) rotate(6deg); filter: brightness(2) drop-shadow(0 0 32px rgba(255, 225, 110, 0.95)); }
+    65% { transform: scale(1.06) translateY(-6px) rotate(-3deg); }
+    100% { transform: scale(1) translateY(0) rotate(0); filter: brightness(1); }
+  }
+  .hero-wrap.hit-jackpot {
+    animation: hitJackpot 1.05s cubic-bezier(.16,.84,.44,1);
+  }
+  @keyframes hitJackpot {
+    0% { transform: scale(0.6) rotate(-18deg); filter: brightness(3.4) drop-shadow(0 0 40px rgba(255, 235, 120, 1)); }
+    28% { transform: scale(1.38) translateY(-26px) rotate(360deg); filter: brightness(2.6) drop-shadow(0 0 48px rgba(255, 120, 220, 1)); }
+    58% { transform: scale(1.16) translateY(-12px) rotate(352deg); filter: brightness(1.8) drop-shadow(0 0 36px rgba(120, 240, 255, 0.95)); }
+    82% { transform: scale(1.04) translateY(-4px) rotate(362deg); }
+    100% { transform: scale(1) translateY(0) rotate(360deg); filter: brightness(1); }
+  }
+  .shockwave {
+    position: absolute;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    border: 4px solid rgba(255, 232, 130, 0.9);
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+  }
+  .shockwave.go-super {
+    border-color: rgba(110, 232, 255, 0.95);
+    animation: shockExpand 0.65s ease-out forwards;
+  }
+  .shockwave.go-jackpot {
+    border-width: 6px;
+    border-color: #ffe885;
+    box-shadow: 0 0 28px rgba(255, 110, 210, 0.85), inset 0 0 22px rgba(110, 235, 255, 0.75);
+    animation: shockExpandBig 0.95s ease-out forwards;
+  }
+  @keyframes shockExpand {
+    0% { transform: scale(0.8); opacity: 1; }
+    100% { transform: scale(4.8); opacity: 0; }
+  }
+  @keyframes shockExpandBig {
+    0% { transform: scale(0.6); opacity: 1; }
+    100% { transform: scale(6.4); opacity: 0; }
+  }
+  .hero-wrap.hit-stay {
+    animation: hitStay 0.35s ease;
+  }
+  @keyframes hitStay {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-9px) rotate(-6deg); }
+    75% { transform: translateX(7px) rotate(5deg); }
+  }
+  .hero-wrap.hit-break {
+    animation: hitBreak 0.65s ease forwards;
+  }
+  @keyframes hitBreak {
+    0% { transform: scale(1.06); filter: brightness(2) hue-rotate(-30deg); opacity: 1; }
+    30% { transform: scale(1.14) rotate(12deg); opacity: 0.72; }
+    100% { transform: scale(0.35) translateY(34px) rotate(38deg); opacity: 0; }
+  }
+
+  .hero-wrap svg {
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    filter: drop-shadow(0 12px 22px rgba(0, 0, 0, 0.58));
+  }
+
+  .stage-shadow {
+    width: 140px;
+    height: 18px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse, rgba(8, 10, 18, 0.65) 0%, transparent 72%);
+    margin-top: -6px;
+    pointer-events: none;
+  }
+
+  .result-banner {
+    position: absolute;
+    top: 10%;
+    left: 50%;
+    transform: translate(-50%, 10px) scale(0.9);
+    z-index: 6;
+    font-family: var(--font-display);
+    font-size: 25px;
+    white-space: nowrap;
+    padding: 6px 18px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    text-shadow: 0 3px 16px rgba(0, 0, 0, 0.8);
+  }
+  .result-banner.show {
+    animation: bannerPop 1.05s cubic-bezier(.18,.89,.32,1.2) forwards;
+  }
+  @keyframes bannerPop {
+    0% { opacity: 0; transform: translate(-50%, 16px) scale(0.75); }
+    18% { opacity: 1; transform: translate(-50%, -6px) scale(1.08); }
+    74% { opacity: 1; transform: translate(-50%, -14px) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -28px) scale(0.96); }
+  }
+  .result-banner.ok { color: #9effc4; background: rgba(16, 60, 38, 0.84); border: 1px solid rgba(91, 224, 149, 0.55); }
+  .result-banner.super { color: #c7f6ff; background: rgba(12, 52, 86, 0.92); border: 2px solid rgba(110, 232, 255, 0.9); box-shadow: 0 0 24px rgba(86, 214, 255, 0.65); }
+  .result-banner.jackpot { color: #fff6c2; background: linear-gradient(135deg, rgba(160, 32, 130, 0.94), rgba(220, 130, 16, 0.94)); border: 2px solid #fff099; box-shadow: 0 0 34px rgba(255, 214, 90, 0.85); font-size: 28px; }
+  .result-banner.stay { color: #ffe092; background: rgba(68, 48, 12, 0.84); border: 1px solid rgba(224, 185, 99, 0.55); }
+  .result-banner.break { color: #ffb3c6; background: rgba(84, 16, 30, 0.9); border: 1px solid rgba(255, 102, 148, 0.72); }
+  .result-banner.shield { color: #a7dbff; background: rgba(14, 48, 78, 0.9); border: 1px solid rgba(107, 196, 255, 0.68); }
+
+  .streak-chip {
+    position: absolute;
+    bottom: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 4;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--ember-hot);
+    background: rgba(18, 22, 34, 0.88);
+    border: 1px solid rgba(255, 171, 94, 0.45);
+    border-radius: 999px;
+    padding: 3px 12px;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.2s;
+  }
+  .streak-chip.visible { opacity: 1; }
+
+  .screen-flash {
+    position: fixed;
+    inset: 0;
+    z-index: 15;
+    pointer-events: none;
+    opacity: 0;
+  }
+  .screen-flash.flash-ok {
+    background: radial-gradient(circle at 50% 45%, rgba(255, 225, 130, 0.55), transparent 70%);
+    animation: flashFade 0.45s ease-out;
+  }
+  .screen-flash.flash-super {
+    background: radial-gradient(circle at 50% 45%, rgba(120, 235, 255, 0.72), rgba(255, 220, 120, 0.25) 55%, transparent 78%);
+    animation: flashFade 0.65s ease-out;
+  }
+  .screen-flash.flash-jackpot {
+    background: radial-gradient(circle at 50% 45%, rgba(255, 245, 160, 0.9), rgba(255, 95, 200, 0.48) 45%, rgba(80, 210, 255, 0.25) 75%, transparent);
+    animation: flashFade 0.95s ease-out;
+  }
+  .screen-flash.flash-break {
+    background: radial-gradient(circle at 50% 45%, rgba(255, 65, 100, 0.52), rgba(40, 0, 10, 0.35) 75%);
+    animation: flashFade 0.55s ease-out;
+  }
+  @keyframes flashFade {
+    0% { opacity: 1; }
+    100% { opacity: 0; }
+  }
+
+  /* Control panel */
+  .control-panel {
+    background: rgba(18, 21, 32, 0.88);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 14px;
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    flex-shrink: 0;
+    box-shadow: 0 -8px 28px rgba(0, 0, 0, 0.42);
+  }
+
+  .odds-row {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+  .bonus-odds {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    margin-bottom: 10px;
+    flex-wrap: wrap;
+  }
+  .bonus-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .bonus-chip.c2 {
+    color: #8be9ff;
+    border-color: rgba(110, 226, 255, 0.35);
+    background: rgba(56, 190, 255, 0.1);
+  }
+  .bonus-chip.c3 {
+    color: #ffe38f;
+    border-color: rgba(255, 195, 75, 0.45);
+    background: rgba(255, 165, 50, 0.13);
+  }
+  .bonus-chip.notice {
+    color: #ffb9b9;
+    border-color: rgba(255, 110, 110, 0.35);
+    background: rgba(120, 28, 34, 0.32);
+    font-family: var(--font-body);
+    font-size: 11.5px;
+    padding: 4px 12px;
+  }
+  .god-vault-box {
+    display: none;
+    margin-bottom: 10px;
+    padding: 10px 12px;
+    border-radius: 14px;
+    background: linear-gradient(135deg, rgba(168, 120, 20, 0.34), rgba(90, 42, 12, 0.55));
+    border: 1.5px solid rgba(255, 224, 120, 0.65);
+    text-align: center;
+  }
+  .god-vault-box.visible { display: block; }
+  .god-vault-info {
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #fff2b8;
+    margin-bottom: 7px;
+  }
+  .god-save-btn {
+    width: 100%;
+    min-height: 44px;
+    border: none;
+    border-radius: 11px;
+    background: linear-gradient(180deg, #ffe382 0%, #d99116 100%);
+    color: #2b1800;
+    font-family: var(--font-display);
+    font-size: 17px;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 4px 14px rgba(255, 200, 65, 0.38);
+  }
+  .god-save-btn:active { transform: scale(0.97); }
+  .god-count-badge {
+    display: none;
+    align-items: center;
+    gap: 3px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    color: #ffe88a;
+    background: rgba(120, 82, 12, 0.55);
+    border: 1px solid rgba(255, 220, 110, 0.5);
+    border-radius: 999px;
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+  .god-count-badge.visible { display: inline-flex; }
+  .god-count-badge.b26 {
+    color: #e6c7ff;
+    background: rgba(66, 20, 118, 0.72);
+    border-color: rgba(210, 140, 255, 0.65);
+  }
+  .god-count-badge.dev {
+    color: #7bffd1;
+    background: rgba(12, 74, 58, 0.72);
+    border-color: rgba(110, 255, 205, 0.65);
+  }
+  .code-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .code-input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 10px;
+    border: 1px solid var(--panel-border);
+    background: rgba(0, 0, 0, 0.35);
+    color: var(--text);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    outline: none;
+  }
+  .code-input:focus { border-color: var(--ok); }
+  .code-msg {
+    margin: 6px 0 0;
+    font-size: 11.5px;
+    color: var(--text-dim);
+    min-height: 16px;
+  }
+  .code-msg.ok { color: var(--ok); font-weight: 700; }
+  .code-msg.err { color: var(--danger); }
+  .saved-badges-row {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 0 2px 6px;
+    flex-wrap: wrap;
+  }
+  .saved-badges-row.visible { display: flex; }
+  .god-transcend-btn {
+    display: none;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 7px;
+    border: 1.5px solid rgba(255, 160, 245, 0.7);
+    border-radius: 11px;
+    background: linear-gradient(135deg, #4b157a 0%, #8f1d6c 55%, #24185c 100%);
+    color: #fff2ff;
+    font-family: var(--font-display);
+    font-size: 16px;
+    letter-spacing: 0.3px;
+    cursor: pointer;
+    box-shadow: 0 4px 16px rgba(190, 90, 255, 0.42);
+  }
+  .god-transcend-btn.visible { display: block; }
+  .god-transcend-btn:active { transform: scale(0.97); }
+  .god-transcend-btn:disabled { opacity: 0.45; cursor: not-allowed; }
+  .god-vault-box.v26 {
+    background: linear-gradient(135deg, rgba(84, 24, 140, 0.5), rgba(20, 14, 58, 0.72));
+    border-color: rgba(220, 150, 255, 0.75);
+  }
+  .god-vault-box.v26 .god-save-btn {
+    background: linear-gradient(180deg, #f3c8ff 0%, #9b4dff 100%);
+    color: #1c0533;
+  }
+  .odd-cell {
+    background: rgba(255, 255, 255, 0.045);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 12px;
+    padding: 7px 5px;
+    text-align: center;
+  }
+  .odd-label {
+    font-size: 11px;
+    color: var(--text-mute);
+    margin-bottom: 2px;
+    display: block;
+  }
+  .odd-val {
+    font-family: var(--font-mono);
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .odd-val.ok { color: var(--ok); }
+  .odd-val.stay { color: var(--stay); }
+  .odd-val.break { color: var(--danger); }
+  .odd-sub {
+    display: block;
+    font-size: 10px;
+    color: var(--shard);
+    margin-top: 1px;
+    min-height: 12px;
+  }
+
+  .odds-bar {
+    height: 6px;
+    border-radius: 999px;
+    overflow: hidden;
+    display: flex;
+    background: rgba(255, 255, 255, 0.08);
+    margin-bottom: 11px;
+  }
+  .odds-seg-ok { background: var(--ok); transition: width 0.25s ease; }
+  .odds-seg-stay { background: var(--stay); transition: width 0.25s ease; }
+  .odds-seg-break { background: var(--danger); transition: width 0.25s ease; }
+
+  .shield-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background: rgba(107, 196, 255, 0.09);
+    border: 1px solid rgba(107, 196, 255, 0.25);
+    border-radius: 13px;
+    padding: 8px 12px;
+    margin-bottom: 11px;
+    min-height: 44px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s;
+  }
+  .shield-row.active {
+    background: rgba(107, 196, 255, 0.22);
+    border-color: rgba(107, 196, 255, 0.65);
+  }
+  .shield-row.disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+  .shield-info {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+  }
+  .shield-info svg {
+    width: 18px;
+    height: 18px;
+    stroke: var(--shield);
+    fill: none;
+    stroke-width: 2;
+    flex-shrink: 0;
+  }
+  .shield-count {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    color: var(--shield);
+    font-weight: 700;
+  }
+  .toggle-pill {
+    width: 42px;
+    height: 24px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.16);
+    position: relative;
+    transition: background 0.18s;
+    flex-shrink: 0;
+  }
+  .toggle-pill::after {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform 0.18s;
+  }
+  .shield-row.active .toggle-pill { background: var(--shield); }
+  .shield-row.active .toggle-pill::after { transform: translateX(18px); }
+
+  .btn-row {
+    display: grid;
+    grid-template-columns: 1fr 1.65fr;
+    gap: 9px;
+  }
+  .btn {
+    border: none;
+    border-radius: 15px;
+    min-height: 54px;
+    padding: 8px 10px;
+    font-family: var(--font-body);
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    transition: transform 0.08s ease, opacity 0.15s ease;
+  }
+  .btn:active:not(:disabled) { transform: scale(0.95); }
+  .btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  .btn-sell {
+    background: #272c40;
+    border: 1px solid var(--border-strong);
+    color: var(--food);
+  }
+  .btn-sell .btn-main { font-size: 15px; font-weight: 700; }
+  .btn-sell .btn-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-dim); }
+
+  .btn-enhance {
+    background: linear-gradient(180deg, #ff7847 0%, #d83b18 100%);
+    color: #fffaf2;
+    box-shadow: 0 5px 18px rgba(232, 72, 34, 0.4), inset 0 1px 0 rgba(255, 240, 200, 0.45);
+  }
+  .btn-enhance .btn-main {
+    font-family: var(--font-display);
+    font-size: 20px;
+    letter-spacing: 0.3px;
+    line-height: 1.1;
+  }
+  .btn-enhance .btn-sub {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(255, 248, 232, 0.94);
+  }
+  .btn-enhance.max-btn {
+    background: linear-gradient(180deg, #ffd866 0%, #cf8f1a 100%);
+    color: #2c1b00;
+    box-shadow: 0 5px 22px rgba(246, 196, 83, 0.45);
+  }
+  .btn-enhance.max-btn .btn-sub { color: #472b00; }
+
+  .rescue-btn {
+    width: 100%;
+    margin-top: 9px;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px dashed rgba(255, 207, 92, 0.55);
+    background: rgba(255, 207, 92, 0.12);
+    color: var(--food);
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+  .rescue-btn.visible { display: flex; }
+  .rescue-btn:active { transform: scale(0.97); }
+
+  .log-strip {
+    margin-top: 9px;
+    text-align: center;
+    font-size: 12px;
+    color: var(--text-dim);
+    min-height: 18px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .log-strip .ok { color: var(--ok); font-weight: 600; }
+  .log-strip .stay { color: var(--stay); font-weight: 600; }
+  .log-strip .break { color: var(--danger); font-weight: 600; }
+  .log-strip .shard { color: var(--shard); font-weight: 600; }
+  .log-strip .shield { color: var(--shield); font-weight: 600; }
+
+  /* Sheets */
+  .sheet-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(8, 10, 18, 0.72);
+    backdrop-filter: blur(4px);
+    -webkit-backdrop-filter: blur(4px);
+    display: none;
+    align-items: flex-end;
+    justify-content: center;
+  }
+  .sheet-backdrop.open { display: flex; }
+
+  .sheet {
+    width: 100%;
+    max-width: 560px;
+    max-height: 82dvh;
+    background: #1a1e2e;
+    border-top: 1px solid var(--border-strong);
+    border-radius: 24px 24px 0 0;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    padding-bottom: calc(var(--safe-bot) + 14px);
+    animation: sheetUp 0.24s cubic-bezier(.16,1,.3,1);
+  }
+  @keyframes sheetUp {
+    from { transform: translateY(100%); }
+    to { transform: translateY(0); }
+  }
+
+  .sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 16px 18px 12px;
+    border-bottom: 1px solid var(--border);
+    flex-shrink: 0;
+  }
+  .sheet-title {
+    font-family: var(--font-display);
+    font-size: 22px;
+    margin: 0;
+  }
+  .sheet-close {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 1px solid var(--border);
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text);
+    font-size: 18px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .sheet-body {
+    overflow-y: auto;
+    padding: 14px 16px 8px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .codex-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+  }
+  .codex-card {
+    background: #23283d;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 10px 6px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .codex-card.current {
+    border-color: var(--ember-hot);
+    box-shadow: 0 0 0 1px rgba(255, 171, 94, 0.35);
+  }
+  .codex-card.locked { opacity: 0.42; }
+  .codex-card.locked svg { filter: brightness(0) saturate(0) opacity(0.5); }
+  .codex-lv { font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
+  .codex-svg { width: 52px; height: 52px; }
+  .codex-name { font-size: 11.5px; font-weight: 600; color: var(--text); line-height: 1.25; }
+  .codex-price { font-family: var(--font-mono); font-size: 10px; color: var(--food); }
+  .codex-shard { font-family: var(--font-mono); font-size: 10px; color: var(--shard); }
+
+  .shop-section-label {
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-dim);
+    margin: 4px 2px 8px;
+  }
+  .shop-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    background: #23283d;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 13px 14px;
+    margin-bottom: 10px;
+  }
+  .shop-item.shard-deal {
+    border-color: rgba(255, 122, 162, 0.32);
+    background: linear-gradient(135deg, rgba(72, 26, 48, 0.55), #23283d);
+  }
+  .shop-item-title { font-size: 14.5px; font-weight: 700; margin: 0 0 3px; }
+  .shop-item-sub { font-size: 12px; color: var(--text-dim); margin: 0; }
+  .buy-btn {
+    min-height: 44px;
+    min-width: 104px;
+    padding: 8px 11px;
+    border-radius: 12px;
+    font-family: var(--font-mono);
+    font-size: 12.5px;
+    font-weight: 700;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .buy-btn.shard-btn {
+    border: 1px solid rgba(255, 122, 162, 0.55);
+    background: rgba(255, 122, 162, 0.18);
+    color: #ffd0de;
+  }
+  .buy-btn.food-btn {
+    border: 1px solid rgba(255, 207, 92, 0.5);
+    background: rgba(255, 207, 92, 0.16);
+    color: #ffe8a8;
+  }
+  .buy-btn:active:not(:disabled) { transform: scale(0.95); }
+  .buy-btn:disabled { opacity: 0.38; cursor: not-allowed; }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 9px;
+    margin: 14px 0;
+  }
+  .stat-box {
+    background: #212639;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 11px 12px;
+  }
+  .stat-label { font-size: 11.5px; color: var(--text-mute); margin-bottom: 3px; }
+  .stat-val { font-family: var(--font-mono); font-size: 16px; font-weight: 700; color: var(--text); }
+
+  .reset-btn {
+    width: 100%;
+    min-height: 44px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 92, 92, 0.38);
+    background: rgba(255, 92, 92, 0.1);
+    color: #ff9c9c;
+    font-family: var(--font-body);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+  .reset-btn.confirm {
+    background: rgba(255, 92, 92, 0.3);
+    border-color: var(--danger);
+    color: #fff;
+  }
+
+  @media (min-width: 760px) {
+    .app { padding-top: 22px; padding-bottom: 22px; }
+    .sheet { border-radius: 24px; margin-bottom: 24px; max-height: 76dvh; }
+    .sheet-backdrop { align-items: center; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 세마고등학교 Sunset Courtyard Illustration -->
+<div class="school-bg" aria-hidden="true">
+  <svg viewBox="0 0 430 932" preserveAspectRatio="xMidYMax slice" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="skyGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#172342"/>
+        <stop offset="32%" stop-color="#303864"/>
+        <stop offset="62%" stop-color="#7c4e6b"/>
+        <stop offset="86%" stop-color="#d88662"/>
+        <stop offset="100%" stop-color="#f2b872"/>
+      </linearGradient>
+      <linearGradient id="bldgGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3b435c"/>
+        <stop offset="100%" stop-color="#262b3d"/>
+      </linearGradient>
+      <linearGradient id="dormGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#333b52"/>
+        <stop offset="100%" stop-color="#1f2433"/>
+      </linearGradient>
+      <linearGradient id="pondGrad" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#3f5d7d"/>
+        <stop offset="100%" stop-color="#1f2d42"/>
+      </linearGradient>
+    </defs>
+
+    <!-- Sky -->
+    <rect width="430" height="680" fill="url(#skyGrad)"/>
+
+    <!-- Subtle stars & sunset sun -->
+    <circle cx="345" cy="110" r="26" fill="#ffe6a8" opacity="0.22"/>
+    <circle cx="345" cy="110" r="16" fill="#fff3c9" opacity="0.45"/>
+    <circle cx="62" cy="88" r="1.6" fill="#fff" opacity="0.65"/>
+    <circle cx="118" cy="134" r="1.2" fill="#fff" opacity="0.5"/>
+    <circle cx="204" cy="72" r="1.8" fill="#fff" opacity="0.7"/>
+    <circle cx="278" cy="148" r="1.4" fill="#fff" opacity="0.55"/>
+    <circle cx="388" cy="176" r="1.5" fill="#fff" opacity="0.5"/>
+
+    <!-- Soft clouds -->
+    <g fill="#f7c8a8" opacity="0.22">
+      <ellipse cx="90" cy="240" rx="68" ry="14"/>
+      <ellipse cx="320" cy="290" rx="82" ry="16"/>
+      <ellipse cx="195" cy="365" rx="95" ry="12"/>
+    </g>
+
+    <!-- Distant hill (죽미체육공원) -->
+    <path d="M0 540 Q110 470 230 515 Q340 465 430 520 L430 680 L0 680 Z" fill="#232c3d" opacity="0.85"/>
+
+    <!-- Dormitory: 다겸관 (right side, 6 stories) -->
+    <g>
+      <rect x="308" y="340" width="114" height="280" rx="4" fill="url(#dormGrad)" stroke="rgba(255,220,180,0.14)" stroke-width="1"/>
+      <rect x="318" y="328" width="94" height="14" rx="2" fill="#252b3d"/>
+      <text x="365" y="339" text-anchor="middle" fill="#b8d0f2" font-size="9.5" font-weight="700" font-family="Pretendard, sans-serif">다겸관</text>
+      <!-- Dorm windows -->
+      <g fill="#ffd88a" opacity="0.62">
+        <rect x="320" y="356" width="14" height="12" rx="1.5"/><rect x="342" y="356" width="14" height="12" rx="1.5"/><rect x="364" y="356" width="14" height="12" rx="1.5"/><rect x="386" y="356" width="14" height="12" rx="1.5"/>
+        <rect x="320" y="380" width="14" height="12" rx="1.5" opacity="0.3"/><rect x="342" y="380" width="14" height="12" rx="1.5"/><rect x="364" y="380" width="14" height="12" rx="1.5"/><rect x="386" y="380" width="14" height="12" rx="1.5" opacity="0.25"/>
+        <rect x="320" y="404" width="14" height="12" rx="1.5"/><rect x="342" y="404" width="14" height="12" rx="1.5" opacity="0.25"/><rect x="364" y="404" width="14" height="12" rx="1.5"/><rect x="386" y="404" width="14" height="12" rx="1.5"/>
+        <rect x="320" y="428" width="14" height="12" rx="1.5"/><rect x="342" y="428" width="14" height="12" rx="1.5"/><rect x="364" y="428" width="14" height="12" rx="1.5" opacity="0.35"/><rect x="386" y="428" width="14" height="12" rx="1.5"/>
+        <rect x="320" y="452" width="14" height="12" rx="1.5" opacity="0.3"/><rect x="342" y="452" width="14" height="12" rx="1.5"/><rect x="364" y="452" width="14" height="12" rx="1.5"/><rect x="386" y="452" width="14" height="12" rx="1.5"/>
+      </g>
+    </g>
+
+    <!-- Skybridge (구름다리) -->
+    <rect x="276" y="472" width="36" height="18" fill="#4e5c78" stroke="#8aa8cc" stroke-width="1"/>
+    <rect x="281" y="476" width="10" height="9" fill="#ffe09e" opacity="0.7"/>
+    <rect x="296" y="476" width="10" height="9" fill="#ffe09e" opacity="0.7"/>
+
+    <!-- Main building: 세마고등학교 본관 (5 stories) -->
+    <g>
+      <rect x="14" y="392" width="268" height="232" rx="4" fill="url(#bldgGrad)" stroke="rgba(255,220,180,0.16)" stroke-width="1.2"/>
+      <!-- Accent blue stripe (Sema High emblem color) -->
+      <rect x="14" y="392" width="268" height="10" fill="#2c6eb5"/>
+      <!-- Rooftop Signboard -->
+      <rect x="74" y="362" width="148" height="30" rx="5" fill="#1e3e6b" stroke="#6aa6e8" stroke-width="1.5"/>
+      <text x="148" y="382" text-anchor="middle" fill="#eef6ff" font-size="14.5" font-weight="800" letter-spacing="1.5" font-family="Pretendard, sans-serif">세마고등학교</text>
+      <!-- Entrance porch -->
+      <rect x="112" y="556" width="72" height="68" fill="#1d2230"/>
+      <rect x="102" y="548" width="92" height="10" rx="2" fill="#2c6eb5"/>
+      <rect x="122" y="572" width="52" height="52" fill="#ffe19e" opacity="0.32"/>
+
+      <!-- Classroom windows (5 rows) -->
+      <g fill="#ffe09e">
+        <!-- Row 5 -->
+        <rect x="30" y="418" width="26" height="18" rx="2" opacity="0.75"/><rect x="66" y="418" width="26" height="18" rx="2" opacity="0.35"/><rect x="102" y="418" width="26" height="18" rx="2" opacity="0.72"/><rect x="168" y="418" width="26" height="18" rx="2" opacity="0.8"/><rect x="204" y="418" width="26" height="18" rx="2" opacity="0.4"/><rect x="240" y="418" width="26" height="18" rx="2" opacity="0.75"/>
+        <!-- Row 4 -->
+        <rect x="30" y="448" width="26" height="18" rx="2" opacity="0.4"/><rect x="66" y="448" width="26" height="18" rx="2" opacity="0.78"/><rect x="102" y="448" width="26" height="18" rx="2" opacity="0.72"/><rect x="168" y="448" width="26" height="18" rx="2" opacity="0.35"/><rect x="204" y="448" width="26" height="18" rx="2" opacity="0.82"/><rect x="240" y="448" width="26" height="18" rx="2" opacity="0.72"/>
+        <!-- Row 3 -->
+        <rect x="30" y="478" width="26" height="18" rx="2" opacity="0.76"/><rect x="66" y="478" width="26" height="18" rx="2" opacity="0.7"/><rect x="102" y="478" width="26" height="18" rx="2" opacity="0.3"/><rect x="168" y="478" width="26" height="18" rx="2" opacity="0.78"/><rect x="204" y="478" width="26" height="18" rx="2" opacity="0.7"/><rect x="240" y="478" width="26" height="18" rx="2" opacity="0.3"/>
+        <!-- Row 2 -->
+        <rect x="30" y="508" width="26" height="18" rx="2" opacity="0.7"/><rect x="66" y="508" width="26" height="18" rx="2" opacity="0.32"/><rect x="102" y="508" width="26" height="18" rx="2" opacity="0.65"/><rect x="168" y="508" width="26" height="18" rx="2" opacity="0.7"/><rect x="204" y="508" width="26" height="18" rx="2" opacity="0.35"/><rect x="240" y="508" width="26" height="18" rx="2" opacity="0.78"/>
+      </g>
+      <!-- Center diamond emblem hint -->
+      <polygon points="148,414 162,434 148,454 134,434" fill="#2c6eb5" stroke="#85c4ff" stroke-width="1.5"/>
+    </g>
+
+    <!-- Courtyard & ground -->
+    <rect x="0" y="618" width="430" height="314" fill="#202532"/>
+    <path d="M0 622 L430 622 L430 658 L0 658 Z" fill="#293142"/>
+
+    <!-- Trees -->
+    <g>
+      <rect x="44" y="586" width="8" height="44" fill="#2c2420"/>
+      <circle cx="48" cy="574" r="24" fill="#254038"/>
+      <circle cx="34" cy="580" r="16" fill="#2c4f44"/>
+      <rect x="284" y="588" width="7" height="40" fill="#2c2420"/>
+      <circle cx="288" cy="578" r="22" fill="#254038"/>
+      <rect x="386" y="582" width="8" height="48" fill="#2c2420"/>
+      <circle cx="390" cy="570" r="25" fill="#254038"/>
+    </g>
+
+    <!-- School pond (연못) -->
+    <ellipse cx="96" cy="642" rx="64" ry="12" fill="url(#pondGrad)" stroke="#5b82a8" stroke-width="1.2" opacity="0.88"/>
+    <ellipse cx="96" cy="642" rx="44" ry="6" fill="none" stroke="#9ed0ff" stroke-width="0.8" opacity="0.35"/>
+
+    <!-- Street lamps -->
+    <g>
+      <rect x="208" y="566" width="3" height="60" fill="#181c26"/>
+      <circle cx="209.5" cy="564" r="9" fill="#ffe19e" opacity="0.28"/>
+      <circle cx="209.5" cy="564" r="3.5" fill="#fff2c2"/>
+    </g>
+  </svg>
+</div>
+<div class="school-vignette" aria-hidden="true"></div>
+
+<canvas id="fx-canvas"></canvas>
+<div class="screen-flash" id="screen-flash"></div>
+
+<main class="app" id="app">
+  <header class="top-bar">
+    <div class="res-group">
+      <div class="pill food" id="food-pill" title="먹이">
+        <svg class="food-icon" viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M4 13h16a8 8 0 0 1-16 0z" fill="#e89a2c" stroke="#ffe599" stroke-width="1.5"/>
+          <path d="M6 12c0-3 2.7-5 6-5s6 2 6 5H6z" fill="#fff5d6"/>
+          <circle cx="10" cy="10" r="1" fill="#ff9f43"/>
+          <circle cx="14" cy="10.2" r="1" fill="#ff6b6b"/>
+        </svg>
+        <span id="food-val">5,000</span>
+        <span class="pill-unit">먹이</span>
+      </div>
+      <div class="pill shard" id="shard-pill" title="김병철 조각">
+        <svg class="shard-gem" viewBox="0 0 24 24" aria-hidden="true">
+          <polygon points="12,2 21,9 17,21 7,21 3,9" fill="#ff5c8a" stroke="#ffd6e2" stroke-width="1.8"/>
+          <polygon points="12,2 16,9 12,15 8,9" fill="#ff9eb8" opacity="0.8"/>
+        </svg>
+        <span id="shard-val">0</span>
+      </div>
+    </div>
+    <div class="top-actions">
+      <button class="icon-btn" id="btn-codex" type="button" aria-label="도감">
+        <svg viewBox="0 0 24 24"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span class="codex-count" id="codex-count">1/25</span>
+      </button>
+      <button class="icon-btn" id="btn-shop" type="button" aria-label="상점 및 기록">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>상점</span>
+      </button>
+    </div>
+  </header>
+
+  <div class="saved-badges-row" id="saved-badges-row">
+    <span class="god-count-badge" id="god-count-badge" title="저장된 25단계 창조주 김병철">👑 0개</span>
+    <span class="god-count-badge b26" id="god-count-badge-26" title="저장된 26단계 김병철을 초월한 김병철">🌌 0개</span>
+    <span class="god-count-badge dev" id="dev-mode-badge" title="개발자 모드 활성">🛠️ DEV 100%</span>
+  </div>
+
+  <section class="char-header">
+    <div class="tier-row">
+      <span class="level-badge" id="level-badge">+1</span>
+      <span class="rarity-tag" id="rarity-tag">일반</span>
+    </div>
+    <h1 class="char-name" id="char-name">김병철</h1>
+    <p class="char-desc" id="char-desc">세마고 교정에 나타난 빨간 ㄱ 김병철이에요.</p>
+  </section>
+
+  <section class="stage" id="stage">
+    <div class="result-banner" id="result-banner"></div>
+    <div class="aura-ring" id="aura-ring"></div>
+    <div class="shockwave" id="shockwave"></div>
+    <div class="hero-wrap" id="hero-wrap" title="탭해서 먹이 주고 강화하기"></div>
+    <div class="stage-shadow" aria-hidden="true"></div>
+    <div class="streak-chip" id="streak-chip"></div>
+  </section>
+
+  <section class="control-panel">
+    <div class="odds-row">
+      <div class="odd-cell">
+        <span class="odd-label">성공</span>
+        <span class="odd-val ok" id="odd-ok">100%</span>
+        <span class="odd-sub" style="color:var(--ok)" id="odd-ok-hint"></span>
+      </div>
+      <div class="odd-cell">
+        <span class="odd-label">파괴</span>
+        <span class="odd-val break" id="odd-break">0%</span>
+        <span class="odd-sub" id="odd-shard-hint"></span>
+      </div>
+    </div>
+    <div class="bonus-odds" id="bonus-odds">
+      <span class="bonus-chip c2" id="chip-plus2">⚡ +2 대성공 10.0%</span>
+      <span class="bonus-chip c3" id="chip-plus3">🌟 +3 초대박 3.0%</span>
+    </div>
+    <div class="odds-bar">
+      <div class="odds-seg-ok" id="seg-ok" style="width:100%"></div>
+      <div class="odds-seg-break" id="seg-break" style="width:0%"></div>
+    </div>
+
+    <div class="shield-row" id="shield-row" role="switch" aria-checked="false" tabindex="0">
+      <div class="shield-info">
+        <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        <span>보호권 사용</span>
+        <span class="shield-count" id="shield-count">2장</span>
+      </div>
+      <div class="toggle-pill" aria-hidden="true"></div>
+    </div>
+
+    <div class="god-vault-box" id="god-vault-box">
+      <div class="god-vault-info" id="god-vault-info">25단계 도달! 저장된 수: 0개</div>
+      <button class="god-save-btn" id="btn-save-god" type="button">25단계 저장하고 새로 키우기</button>
+      <button class="god-transcend-btn" id="btn-transcend-26" type="button">⚡ 초월 강화 도전 (50% · 저장된 25단계 1개 소모)</button>
+    </div>
+
+    <div class="btn-row">
+      <button class="btn btn-sell" id="btn-sell" type="button">
+        <span class="btn-main">판매</span>
+        <span class="btn-sub" id="sell-price">판매 불가</span>
+      </button>
+      <button class="btn btn-enhance" id="btn-enhance" type="button">
+        <span class="btn-main" id="enhance-label">먹이 주고 강화!</span>
+        <span class="btn-sub" id="enhance-cost">먹이 100</span>
+      </button>
+    </div>
+
+    <button class="rescue-btn" id="btn-rescue" type="button">
+      세마고 급식실 알바 (먹이 +6 받기)
+    </button>
+
+    <div class="log-strip" id="log-strip">김병철에게 먹이를 줘서 +25 전지전능한 창조주로 키워 보세요!</div>
+  </section>
+</main>
+
+<!-- Codex Sheet -->
+<div class="sheet-backdrop" id="codex-sheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="김병철 도감">
+    <div class="sheet-head">
+      <h2 class="sheet-title">김병철 도감 <span id="codex-head-count" style="color:var(--food);font-size:16px;font-family:var(--font-mono)">1/20</span></h2>
+      <button class="sheet-close" data-close="codex-sheet" type="button" aria-label="닫기">×</button>
+    </div>
+    <div class="sheet-body">
+      <div class="codex-grid" id="codex-grid"></div>
+    </div>
+  </div>
+</div>
+
+<!-- Shop & Stats Sheet -->
+<div class="sheet-backdrop" id="shop-sheet">
+  <div class="sheet" role="dialog" aria-modal="true" aria-label="상점 및 기록">
+    <div class="sheet-head">
+      <h2 class="sheet-title">상점 · 기록</h2>
+      <button class="sheet-close" data-close="shop-sheet" type="button" aria-label="닫기">×</button>
+    </div>
+    <div class="sheet-body">
+      <div class="shop-section-label">김병철 조각으로 구매 (파괴 시 획득!)</div>
+      <div class="shop-item shard-deal">
+        <div>
+          <p class="shop-item-title">보호권 1장</p>
+          <p class="shop-item-sub">파괴 판정을 1회 막고 김병철을 지켜 줘요.</p>
+        </div>
+        <button class="buy-btn shard-btn" id="buy-shard-1" type="button">15 조각</button>
+      </div>
+      <div class="shop-item shard-deal">
+        <div>
+          <p class="shop-item-title">보호권 3장 묶음</p>
+          <p class="shop-item-sub">조각 5개 절약! 고강화 돌파용이에요.</p>
+        </div>
+        <button class="buy-btn shard-btn" id="buy-shard-3" type="button">40 조각</button>
+      </div>
+
+      <div class="shop-section-label" style="margin-top:14px">먹이로 구매</div>
+      <div class="shop-item">
+        <div>
+          <p class="shop-item-title">보호권 1장</p>
+          <p class="shop-item-sub">조각이 모자랄 때 먹이로도 살 수 있어요.</p>
+        </div>
+        <button class="buy-btn food-btn" id="buy-food-1" type="button">7,500 먹이</button>
+      </div>
+
+      <div class="stat-grid" id="stat-grid"></div>
+
+      <div class="shop-section-label" style="margin-top:14px">코드 입력</div>
+      <div class="code-row">
+        <input class="code-input" id="dev-code-input" type="text" placeholder="코드 입력" autocapitalize="none" autocomplete="off" spellcheck="false" />
+        <button class="buy-btn" id="btn-dev-code" type="button">확인</button>
+      </div>
+      <p class="code-msg" id="dev-code-msg"></p>
+
+      <button class="reset-btn" id="btn-reset" type="button">기록 처음부터 다시 시작하기</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  // ---- 김병철 강화 단계 (1~26) · 먹이 1/100 화폐개혁 · 보호권(먹이) 실질 10배 ----
+  const STAGES = [
+    { lv:1,  name:'김병철',              rarity:'일반', rColor:'#ff7c6e', desc:'세마고 교정에 나타난 빨간 ㄱ 김병철이에요.',         cost:1,    sell:0,        ok:100, brk:0,  shards:0,   body:'#e04338', stroke:'#ff9b8f', aura:'rgba(224,67,56,0.22)' },
+    { lv:2,  name:'견습 김병철',         rarity:'일반', rColor:'#ff9f68', desc:'머리띠 질끈 묶고 먹이 수련을 시작했어요.',          cost:2,    sell:14,       ok:100, brk:0,  shards:0,   body:'#e54d39', stroke:'#ffb38a', aura:'rgba(240,120,75,0.24)' },
+    { lv:3,  name:'단련된 김병철',       rarity:'일반', rColor:'#ffc06b', desc:'급식 먹이를 야무지게 먹고 튼튼해지고 있어요.',       cost:3,    sell:31,       ok:100, brk:0,  shards:0,   body:'#d93e32', stroke:'#ffd08a', aura:'rgba(255,165,80,0.26)' },
+    { lv:4,  name:'강철 김병철',         rarity:'고급', rColor:'#a8d0eb', desc:'몸이 강철로 코팅돼서 반짝반짝 윤이 나요.',           cost:5,    sell:59,       ok:96,  brk:4,  shards:4,   body:'#7f93a3', stroke:'#e0effa', aura:'rgba(140,195,235,0.30)' },
+    { lv:5,  name:'각성한 김병철',       rarity:'고급', rColor:'#7be0ff', desc:'눈에서 푸른 안광이 터져 나오기 시작했어요!',           cost:8,    sell:108,      ok:90,  brk:10, shards:6,   body:'#d83a3a', stroke:'#7be0ff', aura:'rgba(85,205,255,0.35)' },
+    { lv:6,  name:'폭주 김병철',         rarity:'희귀', rColor:'#ff5c5c', desc:'감당 못 할 열기에 불꽃이 사방으로 튀어요!',           cost:12,   sell:189,      ok:82,  brk:18, shards:9,   body:'#b81d24', stroke:'#ff884d', aura:'rgba(255,78,38,0.40)' },
+    { lv:7,  name:'초월 김병철',         rarity:'희귀', rColor:'#c89bff', desc:'한계를 깨고 본관 지붕 위로 떠오르기 시작했어요.',     cost:17,   sell:333,      ok:77,  brk:23, shards:13,  body:'#8947d1', stroke:'#e4ccff', aura:'rgba(168,108,255,0.40)' },
+    { lv:8,  name:'불멸의 김병철',       rarity:'희귀', rColor:'#5ef2a5', desc:'아무리 맞아도 꺾이지 않는 생명력이 깃들었어요.',       cost:25,   sell:585,      ok:72,  brk:28, shards:18,  body:'#1c8c67', stroke:'#9effcf', aura:'rgba(76,240,165,0.38)' },
+    { lv:9,  name:'전설의 김병철',       rarity:'영웅', rColor:'#f6c453', desc:'다겸관까지 그의 이름이 노래로 불리기 시작했어요.',     cost:36,   sell:1035,     ok:65,  brk:35, shards:24,  body:'#d48c19', stroke:'#fff0a8', aura:'rgba(246,196,83,0.44)' },
+    { lv:10, name:'궁극의 김병철',       rarity:'영웅', rColor:'#ff6b81', desc:'궁극기 게이지가 상시 100%로 고정된 상태예요.',       cost:52,   sell:1800,     ok:60,  brk:40, shards:31,  body:'#bf1f44', stroke:'#ffadc0', aura:'rgba(255,68,108,0.46)' },
+    { lv:11, name:'신성 김병철',         rarity:'영웅', rColor:'#fff2b2', desc:'머리 위에 성스러운 고리가 환하게 떠올랐어요.',         cost:75,   sell:3240,     ok:54,  brk:46, shards:39,  body:'#f0b840', stroke:'#ffffff', aura:'rgba(255,232,140,0.46)' },
+    { lv:12, name:'천상의 김병철',       rarity:'전설', rColor:'#9ae8ff', desc:'하늘빛 날개를 펼치고 세마고 상공을 날아다녀요.',       cost:108,  sell:5760,     ok:49,  brk:51, shards:48,  body:'#3f9bd4', stroke:'#dcf8ff', aura:'rgba(128,225,255,0.48)' },
+    { lv:13, name:'파괴신 김병철',       rarity:'전설', rColor:'#ff4d4d', desc:'눈길 한 번에 구름다리가 흔들릴 기세예요.',           cost:155,  sell:10350,    ok:44,  brk:56, shards:60,  body:'#3b0c12', stroke:'#ff4d6d', aura:'rgba(255,45,65,0.52)' },
+    { lv:14, name:'절대자 김병철',       rarity:'전설', rColor:'#d79bff', desc:'말 한마디면 확률표도 눈치를 보기 시작해요.',           cost:220,  sell:18000,    ok:40,  brk:60, shards:74,  body:'#4a1e80', stroke:'#e9c7ff', aura:'rgba(190,108,255,0.52)' },
+    { lv:15, name:'우주 김병철',         rarity:'신화', rColor:'#66e3ff', desc:'은하수가 그의 ㄱ 라인을 따라 공전하고 있어요.',         cost:310,  sell:31500,    ok:35,  brk:65, shards:90,  body:'#1c2b66', stroke:'#7ff2ff', aura:'rgba(76,188,255,0.54)' },
+    { lv:16, name:'차원의 김병철',       rarity:'신화', rColor:'#ff70d9', desc:'여러 차원에 동시에 존재하며 손 흔들고 있어요.',       cost:430,  sell:55800,    ok:30,  brk:70, shards:110, body:'#3d1254', stroke:'#ff8ce2', aura:'rgba(255,90,210,0.54)' },
+    { lv:17, name:'창조신 김병철',       rarity:'신화', rColor:'#ffd666', desc:'허공에서 새 먹이 그릇을 뚝딱 만들어 내요.',           cost:600,  sell:99000,    ok:25,  brk:75, shards:132, body:'#c77f0e', stroke:'#fff3b0', aura:'rgba(255,214,102,0.58)' },
+    { lv:18, name:'초월자 김병철',       rarity:'신화', rColor:'#80ffdb', desc:'초월을 한 번 더 초월한 경지에 도달했어요.',           cost:840,  sell:175500,   ok:20,  brk:80, shards:158, body:'#0d5c55', stroke:'#9effe4', aura:'rgba(100,255,218,0.56)' },
+    { lv:19, name:'종말의 김병철',       rarity:'초월', rColor:'#ff6b6b', desc:'세계의 끝에서 마지막 광채를 내뿜는 존재예요.',         cost:1200, sell:315000,   ok:15,  brk:85, shards:190, body:'#1a090d', stroke:'#ff5252', aura:'rgba(255,55,75,0.62)' },
+    { lv:20, name:'태초의 유일신 김병철',   rarity:'유일신', rColor:'#fff7b8', desc:'시작이자 끝. 하지만 이 너머의 심연이 열리기 시작했어요.', cost:1700, sell:900000,   ok:13, brk:87, shards:230, body:'#fff6cc', stroke:'#ff9f43', aura:'rgba(255,235,130,0.70)' },
+    { lv:21, name:'무한의 김병철',          rarity:'무한',   rColor:'#7cf7ff', desc:'끝이라는 개념 자체를 먹이로 삼아 무한히 자라나요.',     cost:2400, sell:1500000,  ok:11, brk:89, shards:280, body:'#125678', stroke:'#7cf7ff', aura:'rgba(100,240,255,0.68)' },
+    { lv:22, name:'시공간의 김병철',        rarity:'무한',   rColor:'#b892ff', desc:'어제의 급식과 내일의 종례를 동시에 바라보고 있어요.',   cost:3400, sell:2600000,  ok:8,  brk:92, shards:340, body:'#2f1b72', stroke:'#d0b3ff', aura:'rgba(175,120,255,0.70)' },
+    { lv:23, name:'다중우주의 김병철',      rarity:'초월신', rColor:'#ff80df', desc:'셀 수 없는 평행우주의 세마고에 동시에 서 있어요.',     cost:4800, sell:4500000,  ok:5,  brk:95, shards:410, body:'#5c0e4f', stroke:'#ff9be6', aura:'rgba(255,100,220,0.72)' },
+    { lv:24, name:'절대초월 김병철',        rarity:'초월신', rColor:'#7bffd1', desc:'모든 법칙과 확률표 바깥으로 한 걸음 내디뎠어요.',       cost:6800, sell:8000000,  ok:3,  brk:97, shards:500, body:'#094d42', stroke:'#9effe1', aura:'rgba(110,255,205,0.74)' },
+    { lv:25, name:'전지전능한 창조주 김병철', rarity:'창조주', rColor:'#ffe885', desc:'세상과 먹이와 세마고를 다시 쓸 수 있는 정점의 존재!',   cost:0,    sell:15000000, ok:0,  brk:0,  shards:0,   body:'#ffefad', stroke:'#ff78d4', aura:'rgba(255,215,90,0.92)' },
+    { lv:26, name:'김병철을 초월한 김병철', rarity:'초월극', rColor:'#f2b3ff', desc:'자신마저 초월해 버린 전설의 비밀 단계. 그 누구도 설명할 수 없어요.', cost:0, sell:50000000, ok:0, brk:0, shards:0, body:'#1b072e', stroke:'#ff8ff5', aura:'rgba(235,120,255,0.90)' }
+  ];
+
+  // Keep existing localStorage keys so saved balances/progress carry over!
+  const K = {
+    food: 'sw_gold',
+    shards: 'sw_shards',
+    level: 'sw_level',
+    maxLevel: 'sw_max_level',
+    scrolls: 'sw_scrolls',
+    savedGods: 'sw_saved_gods',
+    saved26: 'sw_saved_26',
+    devMode: 'sw_dev_mode',
+    discovered: 'sw_discovered',
+    stats: 'sw_stats',
+    sound: 'sw_sound'
+  };
+
+  function readNum(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      if (v === null) return fallback;
+      const n = Number(v);
+      return Number.isFinite(n) ? n : fallback;
+    } catch { return fallback; }
+  }
+  function readJson(key, fallback) {
+    try {
+      const v = localStorage.getItem(key);
+      if (v === null) return fallback;
+      return JSON.parse(v);
+    } catch { return fallback; }
+  }
+  function writeKey(key, val) {
+    try {
+      localStorage.setItem(key, typeof val === 'string' ? val : JSON.stringify(val));
+    } catch {}
+  }
+
+  const rawDisc = readJson(K.discovered, [1]);
+  const cleanDisc = Array.from(new Set(rawDisc.map(Number).filter(n => n >= 1 && n <= 26))).sort((a, b) => a - b);
+  if (!cleanDisc.includes(1)) cleanDisc.unshift(1);
+  const rawStats = readJson(K.stats, {});
+
+  let state = {
+    food: readNum(K.food, 50),
+    shards: Math.max(0, readNum(K.shards, 0)),
+    level: Math.min(26, Math.max(1, readNum(K.level, 1))),
+    maxLevel: Math.min(26, Math.max(1, readNum(K.maxLevel, 1))),
+    scrolls: Math.max(0, readNum(K.scrolls, 2)),
+    savedGods: Math.max(0, readNum(K.savedGods, 0)),
+    saved26: Math.max(0, readNum(K.saved26, 0)),
+    devMode: readNum(K.devMode, 0) === 1,
+    discovered: cleanDisc,
+    stats: {
+      attempts: Number(rawStats.attempts || 0),
+      successes: Number(rawStats.successes || 0),
+      keeps: Number(rawStats.keeps || 0),
+      destroys: Number(rawStats.destroys || 0),
+      totalEarned: Number(rawStats.totalEarned || 0),
+      totalShards: Number(rawStats.totalShards || 0)
+    },
+    soundOn: (localStorage.getItem(K.sound) ?? '1') === '1',
+    useShield: false,
+    streak: 0,
+    busy: false,
+    resetConfirm: false
+  };
+
+  // ---- Audio ----
+  let audioCtx = null;
+  function getCtx() {
+    if (!state.soundOn) return null;
+    if (!audioCtx && (window.AudioContext || window.webkitAudioContext)) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    return audioCtx;
+  }
+  function playTone(freq, endFreq, dur, type = 'triangle', gain = 0.14, delay = 0) {
+    const ctx = getCtx();
+    if (!ctx) return;
+    const now = ctx.currentTime + delay;
+    const osc = ctx.createOscillator();
+    const g = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq !== freq) osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + dur);
+    g.gain.setValueAtTime(0.001, now);
+    g.gain.linearRampToValueAtTime(gain, now + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(g);
+    g.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+  function sfxNom() {
+    playTone(320, 480, 0.07, 'sine', 0.1);
+    playTone(440, 290, 0.09, 'triangle', 0.08, 0.07);
+  }
+  function sfxSuccess(lv) {
+    playTone(520, 520, 0.16, 'triangle', 0.12);
+    playTone(780, 780, 0.22, 'triangle', 0.13, 0.07);
+    if (lv >= 7) {
+      playTone(1040, 1040, 0.28, 'sine', 0.13, 0.14);
+      playTone(1560, 1560, 0.35, 'sine', 0.09, 0.21);
+    }
+  }
+  function sfxSuper() {
+    playTone(587, 587, 0.16, 'triangle', 0.14);
+    playTone(880, 880, 0.2, 'triangle', 0.14, 0.06);
+    playTone(1175, 1175, 0.28, 'sine', 0.15, 0.12);
+    playTone(1760, 1760, 0.38, 'sine', 0.11, 0.19);
+  }
+  function sfxJackpot() {
+    [523, 659, 784, 1047, 1319, 1568, 2093].forEach((f, i) => {
+      playTone(f, f, 0.42, i >= 4 ? 'sine' : 'triangle', i >= 4 ? 0.12 : 0.14, i * 0.055);
+    });
+  }
+  function sfxStay() {
+    playTone(260, 195, 0.22, 'triangle', 0.12);
+    playTone(185, 160, 0.2, 'sine', 0.08, 0.05);
+  }
+  function sfxBreak() {
+    playTone(140, 38, 0.45, 'sawtooth', 0.18);
+    playTone(620, 180, 0.18, 'square', 0.08, 0.02);
+    playTone(910, 260, 0.22, 'sawtooth', 0.07, 0.06);
+  }
+  function sfxShield() {
+    playTone(640, 980, 0.24, 'sine', 0.12);
+    playTone(980, 1280, 0.28, 'triangle', 0.09, 0.09);
+  }
+  function sfxCoin() {
+    playTone(988, 988, 0.08, 'sine', 0.12);
+    playTone(1319, 1319, 0.24, 'sine', 0.13, 0.06);
+  }
+
+  // ---- Evolving Red ㄱ 김병철 SVG ----
+  function heroSvg(st, idSuffix = 'main') {
+    const lv = st.lv;
+    const gId = `hg-${idSuffix}-${lv}`;
+    const fId = `hf-${idSuffix}-${lv}`;
+
+    let backDeco = '';
+    let frontDeco = '';
+    let eyes = '';
+    let mouth = '';
+
+    if (lv >= 26) {
+      backDeco = `
+        <g opacity="0.96">
+          <circle cx="100" cy="100" r="92" fill="none" stroke="#ff8ff5" stroke-width="3" stroke-dasharray="12 6"/>
+          <circle cx="100" cy="100" r="80" fill="none" stroke="#7cf7ff" stroke-width="2.5"/>
+          <ellipse cx="100" cy="100" rx="94" ry="30" fill="none" stroke="#ffe885" stroke-width="3" transform="rotate(-24 100 100)"/>
+          <ellipse cx="100" cy="100" rx="94" ry="30" fill="none" stroke="#ff8ff5" stroke-width="2.5" transform="rotate(24 100 100)"/>
+          <ellipse cx="100" cy="100" rx="94" ry="26" fill="none" stroke="#7cf7ff" stroke-width="2" transform="rotate(88 100 100)"/>
+          <circle cx="100" cy="8" r="5" fill="#fff"/>
+          <circle cx="100" cy="192" r="5" fill="#fff"/>
+          <circle cx="10" cy="100" r="4.5" fill="#ff8ff5"/>
+          <circle cx="190" cy="100" r="4.5" fill="#7cf7ff"/>
+        </g>
+      `;
+    } else if (lv === 25) {
+      backDeco = `
+        <g opacity="0.98">
+          <!-- 12-ray radiant divine sunburst mandala -->
+          <path d="M100 2 L106 42 L100 100 L94 42 Z M100 198 L106 158 L100 100 L94 158 Z M2 100 L42 94 L100 100 L42 106 Z M198 100 L158 94 L100 100 L158 106 Z" fill="#ffe87a" opacity="0.82"/>
+          <path d="M22 22 L62 54 L100 100 L54 62 Z M178 22 L146 62 L100 100 L138 54 Z M22 178 L54 138 L100 100 L62 146 Z M178 178 L138 146 L100 100 L146 138 Z" fill="#ff9de8" opacity="0.72"/>
+          <!-- Layered golden seraphim wings -->
+          <path d="M46 84 Q4 36 14 96 Q30 92 48 112 Z" fill="#fff3b0" stroke="#ffb703" stroke-width="2"/>
+          <path d="M154 84 Q196 36 186 96 Q170 92 152 112 Z" fill="#fff3b0" stroke="#ffb703" stroke-width="2"/>
+          <path d="M44 108 Q2 108 16 146 Q36 132 54 132 Z" fill="#ff9de8" stroke="#fff3b0" stroke-width="1.8" opacity="0.92"/>
+          <path d="M156 108 Q198 108 184 146 Q164 132 146 132 Z" fill="#7cf7ff" stroke="#fff3b0" stroke-width="1.8" opacity="0.92"/>
+          <path d="M50 128 Q16 156 38 176 Q54 156 64 146 Z" fill="#ffe885" opacity="0.85"/>
+          <path d="M150 128 Q184 156 162 176 Q146 156 136 146 Z" fill="#ffe885" opacity="0.85"/>
+          <!-- Sacred geometric rings & star -->
+          <circle cx="100" cy="100" r="93" fill="none" stroke="#ffe87a" stroke-width="3" stroke-dasharray="10 5"/>
+          <circle cx="100" cy="100" r="82" fill="none" stroke="#7cf7ff" stroke-width="2.2"/>
+          <polygon points="100,12 176,144 24,144" fill="none" stroke="#fff5b8" stroke-width="2" opacity="0.72"/>
+          <polygon points="100,188 24,56 176,56" fill="none" stroke="#ff9de8" stroke-width="2" opacity="0.72"/>
+          <!-- Orbiting creation gems -->
+          <circle cx="100" cy="7" r="6" fill="#7cf7ff" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="100" cy="193" r="6" fill="#ff78d4" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="7" cy="100" r="6" fill="#ffe87a" stroke="#fff" stroke-width="1.5"/>
+          <circle cx="193" cy="100" r="6" fill="#7bffd1" stroke="#fff" stroke-width="1.5"/>
+        </g>
+      `;
+    } else if (lv >= 21) {
+      backDeco = `
+        <g opacity="0.94">
+          <circle cx="100" cy="100" r="90" fill="none" stroke="${st.stroke}" stroke-width="2.6" stroke-dasharray="10 6"/>
+          <circle cx="100" cy="100" r="78" fill="none" stroke="#fff29c" stroke-width="2"/>
+          <ellipse cx="100" cy="100" rx="92" ry="28" fill="none" stroke="${st.stroke}" stroke-width="2.8" transform="rotate(-20 100 100)"/>
+          <ellipse cx="100" cy="100" rx="86" ry="24" fill="none" stroke="#ffffff" stroke-width="1.6" stroke-dasharray="5 5" transform="rotate(24 100 100)"/>
+          <path d="M100 2 L100 24 M100 176 L100 198 M2 100 L24 100 M176 100 L198 100" stroke="#ffe885" stroke-width="4" stroke-linecap="round"/>
+        </g>
+      `;
+    } else if (lv >= 20) {
+      backDeco = `
+        <g opacity="0.92">
+          <circle cx="100" cy="100" r="88" fill="none" stroke="#fff29c" stroke-width="2" stroke-dasharray="8 8"/>
+          <circle cx="100" cy="100" r="76" fill="none" stroke="#ff9f43" stroke-width="2.5"/>
+          <path d="M100 4 L100 26 M100 174 L100 196 M4 100 L26 100 M174 100 L196 100 M32 32 L48 48 M168 32 L152 48 M32 168 L48 152 M168 168 L152 152" stroke="#ffe885" stroke-width="4" stroke-linecap="round"/>
+          <ellipse cx="100" cy="100" rx="90" ry="30" fill="none" stroke="#7ff2ff" stroke-width="2.5" transform="rotate(-18 100 100)"/>
+        </g>
+      `;
+    } else if (lv >= 15) {
+      backDeco = `
+        <g opacity="0.88">
+          <ellipse cx="100" cy="102" rx="84" ry="26" fill="none" stroke="${st.stroke}" stroke-width="2.8" transform="rotate(-16 100 102)"/>
+          <ellipse cx="100" cy="102" rx="72" ry="22" fill="none" stroke="#fff2a8" stroke-width="1.6" stroke-dasharray="6 6" transform="rotate(20 100 102)"/>
+          <circle cx="24" cy="86" r="4" fill="#fff"/>
+          <circle cx="178" cy="116" r="3.5" fill="${st.stroke}"/>
+        </g>
+      `;
+    } else if (lv >= 12) {
+      backDeco = `
+        <path d="M48 92 Q12 62 24 114 Q40 108 54 118 Z" fill="${st.stroke}" opacity="0.88"/>
+        <path d="M152 92 Q188 62 176 114 Q160 108 146 118 Z" fill="${st.stroke}" opacity="0.88"/>
+        <path d="M52 110 Q20 108 32 138 Q48 128 60 128 Z" fill="${st.stroke}" opacity="0.7"/>
+        <path d="M148 110 Q180 108 168 138 Q152 128 140 128 Z" fill="${st.stroke}" opacity="0.7"/>
+      `;
+    } else if (lv >= 7) {
+      backDeco = `<circle cx="100" cy="96" r="76" fill="none" stroke="${st.stroke}" stroke-width="2.2" stroke-dasharray="10 7" opacity="0.75"/>`;
+    }
+
+    if (lv === 25) {
+      frontDeco += `
+        <!-- Radiant Creator Halo + Triple-Spire Jewelled Crown + Third-Eye Star -->
+        <ellipse cx="100" cy="13" rx="44" ry="8" fill="none" stroke="#fff7b8" stroke-width="3.2"/>
+        <ellipse cx="100" cy="13" rx="34" ry="5" fill="none" stroke="#7cf7ff" stroke-width="1.6" stroke-dasharray="6 4"/>
+        <polygon points="56,42 66,18 82,35 100,6 118,35 134,18 144,42" fill="#ffd84d" stroke="#fff9d6" stroke-width="2.4" stroke-linejoin="round"/>
+        <circle cx="100" cy="24" r="5" fill="#ff5ad4" stroke="#fff" stroke-width="1.4"/>
+        <circle cx="72" cy="31" r="3.6" fill="#7cf7ff" stroke="#fff" stroke-width="1.1"/>
+        <circle cx="128" cy="31" r="3.6" fill="#7bffd1" stroke="#fff" stroke-width="1.1"/>
+        <polygon points="100,43 104,50 111,52 104,54 100,61 96,54 89,52 96,50" fill="#fff"/>
+        <path d="M40 50 L26 38 M160 50 L174 38 M124 166 L142 182 M152 162 L166 172" stroke="#ffe87a" stroke-width="3" stroke-linecap="round"/>
+      `;
+    } else if (lv >= 17) {
+      frontDeco += `<polygon points="62,40 72,18 86,34 100,12 114,34 128,18 138,40" fill="#ffd84d" stroke="#fff7c2" stroke-width="2"/>`;
+    } else if (lv === 11 || lv === 12 || lv === 14) {
+      frontDeco += `<ellipse cx="100" cy="24" rx="34" ry="8" fill="none" stroke="#ffe98a" stroke-width="4"/>`;
+    } else if (lv === 9 || lv === 10) {
+      frontDeco += `<polygon points="70,40 78,22 92,36 100,18 108,36 122,22 130,40" fill="#f6c453" stroke="#fff3be" stroke-width="1.5"/>`;
+    } else if (lv === 2) {
+      frontDeco += `<rect x="42" y="45" width="116" height="12" rx="4" fill="#fff5e6"/><path d="M154 50 L176 42 L170 58 Z" fill="#fff5e6"/>`;
+    } else if (lv === 6 || lv === 13 || lv === 19) {
+      frontDeco += `<path d="M58 40 L46 18 L72 34 Z" fill="${st.stroke}"/><path d="M142 40 L154 18 L128 34 Z" fill="${st.stroke}"/>`;
+    }
+
+    if (lv === 3) {
+      frontDeco += `<path d="M40 52 L28 44 M42 66 L26 68 M160 52 L174 44" stroke="#ffd08a" stroke-width="3.5" stroke-linecap="round"/>`;
+    }
+    if (lv === 4) {
+      frontDeco += `<circle cx="56" cy="56" r="3" fill="#e0effa"/><circle cx="144" cy="56" r="3" fill="#e0effa"/><circle cx="136" cy="150" r="3" fill="#e0effa"/>`;
+    }
+    if (lv === 8) {
+      frontDeco += `<path d="M36 90 Q32 70 46 66" stroke="#9effcf" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M164 115 Q172 95 160 88" stroke="#9effcf" stroke-width="3" fill="none" stroke-linecap="round"/>`;
+    }
+
+    if (lv <= 2) {
+      eyes = `<circle cx="84" cy="64" r="6.5" fill="#1a1210"/><circle cx="86" cy="62" r="2.2" fill="#fff"/><circle cx="116" cy="64" r="6.5" fill="#1a1210"/><circle cx="118" cy="62" r="2.2" fill="#fff"/>`;
+      mouth = `<path d="M93 74 Q100 81 107 74" fill="none" stroke="#1a1210" stroke-width="3.2" stroke-linecap="round"/>`;
+    } else if (lv <= 4) {
+      eyes = `<circle cx="84" cy="65" r="6.5" fill="#1a1210"/><circle cx="86" cy="63" r="2" fill="#fff"/><circle cx="116" cy="65" r="6.5" fill="#1a1210"/><circle cx="118" cy="63" r="2" fill="#fff"/><path d="M74 54 L92 59 M126 54 L108 59" stroke="#1a1210" stroke-width="3.5" stroke-linecap="round"/>`;
+      mouth = `<path d="M91 76 Q100 72 109 76" fill="none" stroke="#1a1210" stroke-width="3" stroke-linecap="round"/>`;
+    } else if (lv <= 14) {
+      const eyeCol = (lv === 13) ? '#ff2a55' : (lv === 11 ? '#ffffff' : st.stroke);
+      eyes = `<ellipse cx="83" cy="63" rx="8" ry="5.5" fill="${eyeCol}" stroke="#140c0c" stroke-width="1.5"/><ellipse cx="117" cy="63" rx="8" ry="5.5" fill="${eyeCol}" stroke="#140c0c" stroke-width="1.5"/><path d="M72 52 L92 58 M128 52 L108 58" stroke="#140c0c" stroke-width="3.2" stroke-linecap="round"/>`;
+      mouth = `<path d="M90 74 Q100 82 110 74" fill="none" stroke="#140c0c" stroke-width="3" stroke-linecap="round"/>`;
+    } else {
+      eyes = `<path d="M71 62 L85 57 L93 64 L82 68 Z" fill="#ffffff"/><path d="M129 62 L115 57 L107 64 L118 68 Z" fill="#ffffff"/><circle cx="83" cy="62" r="2.2" fill="${st.stroke}"/><circle cx="117" cy="62" r="2.2" fill="${st.stroke}"/>`;
+      mouth = `<path d="M92 74 Q100 79 108 74" fill="none" stroke="#1a1210" stroke-width="2.6" stroke-linecap="round"/>`;
+    }
+
+    const glow = lv >= 5
+      ? `<filter id="${fId}" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="${lv >= 15 ? 4.5 : 2.6}" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>`
+      : '';
+    const fAttr = lv >= 5 ? `filter="url(#${fId})"` : '';
+    const bodyPath = 'M52 40 L150 40 Q158 40 158 48 L158 154 Q158 164 146 164 L128 164 Q118 164 118 154 L118 82 L52 82 Q42 82 42 72 L42 50 Q42 40 52 40 Z';
+
+    return `
+      <svg viewBox="0 0 200 200" xmlns="http://www.w3.org/2000/svg" aria-label="+${lv} ${st.name}">
+        <defs>
+          <linearGradient id="${gId}" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="${st.stroke}"/>
+            <stop offset="32%" stop-color="${st.body}"/>
+            <stop offset="100%" stop-color="${st.body}"/>
+          </linearGradient>
+          ${glow}
+        </defs>
+        ${backDeco}
+        <g ${fAttr}>
+          <path d="${bodyPath}" fill="url(#${gId})" stroke="${st.stroke}" stroke-width="${lv >= 10 ? 3.2 : 2.2}" stroke-linejoin="round"/>
+          <path d="M56 48 L138 48" stroke="rgba(255,255,255,0.34)" stroke-width="4" stroke-linecap="round"/>
+          ${eyes}
+          ${mouth}
+          ${frontDeco}
+        </g>
+      </svg>
+    `;
+  }
+
+  // ---- Particles (warm dusk fireflies + bursts) ----
+  const canvas = document.getElementById('fx-canvas');
+  const ctx = canvas.getContext('2d');
+  let W = 0, H = 0;
+  let motes = [];
+  let sparks = [];
+
+  function resizeCanvas() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    canvas.width = W * dpr;
+    canvas.height = H * dpr;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+
+  for (let i = 0; i < 20; i++) {
+    motes.push({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 1 + Math.random() * 2,
+      vy: -(0.2 + Math.random() * 0.45),
+      vx: (Math.random() - 0.5) * 0.3,
+      alpha: 0.25 + Math.random() * 0.5,
+      hue: 38 + Math.random() * 24
+    });
+  }
+
+  function spawnBurst(count, color, speed = 6, gravity = 0.16) {
+    const rect = document.getElementById('hero-wrap').getBoundingClientRect();
+    const cx = rect.left + rect.width / 2;
+    const cy = rect.top + rect.height / 2;
+    for (let i = 0; i < count; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const mag = (0.35 + Math.random() * 0.95) * speed;
+      sparks.push({
+        x: cx, y: cy,
+        vx: Math.cos(ang) * mag,
+        vy: Math.sin(ang) * mag - 1.5,
+        r: 2 + Math.random() * 4.2,
+        life: 1,
+        decay: 0.015 + Math.random() * 0.022,
+        gravity, color
+      });
+    }
+  }
+
+  function loopFx() {
+    ctx.clearRect(0, 0, W, H);
+    for (const m of motes) {
+      m.y += m.vy;
+      m.x += m.vx + Math.sin(m.y * 0.02) * 0.15;
+      if (m.y < -10) { m.y = H + 10; m.x = Math.random() * W; }
+      ctx.fillStyle = `hsla(${m.hue}, 95%, 78%, ${m.alpha})`;
+      ctx.beginPath();
+      ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const s = sparks[i];
+      s.x += s.vx; s.y += s.vy; s.vy += s.gravity; s.life -= s.decay;
+      if (s.life <= 0) { sparks.splice(i, 1); continue; }
+      ctx.globalAlpha = s.life;
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(s.x, s.y, s.r * s.life, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+    requestAnimationFrame(loopFx);
+  }
+  loopFx();
+
+  // ---- UI ----
+  const el = {
+    app: document.getElementById('app'),
+    foodPill: document.getElementById('food-pill'),
+    foodVal: document.getElementById('food-val'),
+    shardPill: document.getElementById('shard-pill'),
+    shardVal: document.getElementById('shard-val'),
+    codexCount: document.getElementById('codex-count'),
+    codexHeadCount: document.getElementById('codex-head-count'),
+    levelBadge: document.getElementById('level-badge'),
+    rarityTag: document.getElementById('rarity-tag'),
+    charName: document.getElementById('char-name'),
+    charDesc: document.getElementById('char-desc'),
+    auraRing: document.getElementById('aura-ring'),
+    shockwave: document.getElementById('shockwave'),
+    heroWrap: document.getElementById('hero-wrap'),
+    resultBanner: document.getElementById('result-banner'),
+    streakChip: document.getElementById('streak-chip'),
+    screenFlash: document.getElementById('screen-flash'),
+    oddOk: document.getElementById('odd-ok'),
+    oddOkHint: document.getElementById('odd-ok-hint'),
+    oddBreak: document.getElementById('odd-break'),
+    oddShardHint: document.getElementById('odd-shard-hint'),
+    bonusOdds: document.getElementById('bonus-odds'),
+    godVaultBox: document.getElementById('god-vault-box'),
+    godVaultInfo: document.getElementById('god-vault-info'),
+    godCountBadge: document.getElementById('god-count-badge'),
+    godCountBadge26: document.getElementById('god-count-badge-26'),
+    devModeBadge: document.getElementById('dev-mode-badge'),
+    savedBadgesRow: document.getElementById('saved-badges-row'),
+    btnSaveGod: document.getElementById('btn-save-god'),
+    btnTranscend26: document.getElementById('btn-transcend-26'),
+    chipPlus2: document.getElementById('chip-plus2'),
+    chipPlus3: document.getElementById('chip-plus3'),
+    segOk: document.getElementById('seg-ok'),
+    segBreak: document.getElementById('seg-break'),
+    shieldRow: document.getElementById('shield-row'),
+    shieldCount: document.getElementById('shield-count'),
+    btnSell: document.getElementById('btn-sell'),
+    sellPrice: document.getElementById('sell-price'),
+    btnEnhance: document.getElementById('btn-enhance'),
+    enhanceLabel: document.getElementById('enhance-label'),
+    enhanceCost: document.getElementById('enhance-cost'),
+    btnRescue: document.getElementById('btn-rescue'),
+    logStrip: document.getElementById('log-strip')
+  };
+
+  const fmt = n => Math.floor(n).toLocaleString('ko-KR');
+
+  function showBanner(text, cls) {
+    el.resultBanner.className = 'result-banner';
+    void el.resultBanner.offsetWidth;
+    el.resultBanner.textContent = text;
+    el.resultBanner.className = `result-banner show ${cls}`;
+  }
+  function flashScreen(cls) {
+    el.screenFlash.className = 'screen-flash';
+    void el.screenFlash.offsetWidth;
+    el.screenFlash.className = `screen-flash ${cls}`;
+  }
+  function shake(cls) {
+    el.app.classList.remove('shake-sm', 'shake-lg');
+    void el.app.offsetWidth;
+    el.app.classList.add(cls);
+  }
+  function popPill(node) {
+    node.classList.remove('pop');
+    void node.offsetWidth;
+    node.classList.add('pop');
+    setTimeout(() => node.classList.remove('pop'), 160);
+  }
+  function setLog(html) { el.logStrip.innerHTML = html; }
+
+  function render() {
+    const st = STAGES[state.level - 1];
+    const isMax = state.level >= 25;
+    const is26 = state.level >= 26;
+    const has26 = state.discovered.includes(26);
+    const codexTotal = has26 ? 26 : 25;
+    const shownDisc = state.discovered.filter(n => n <= 25 || has26).length;
+
+    el.foodVal.textContent = fmt(state.food);
+    el.shardVal.textContent = fmt(state.shards);
+    el.codexCount.textContent = `${shownDisc}/${codexTotal}`;
+    el.codexHeadCount.textContent = `${shownDisc}/${codexTotal}`;
+
+    el.levelBadge.textContent = `+${st.lv}`;
+    el.levelBadge.style.color = st.lv >= 15 ? '#ffe082' : 'var(--ember-hot)';
+    el.rarityTag.textContent = st.rarity;
+    el.rarityTag.style.color = st.rColor;
+    el.charName.textContent = st.name;
+    el.charDesc.textContent = st.desc;
+    el.auraRing.style.setProperty('--aura-color', st.aura);
+    el.heroWrap.innerHTML = heroSvg(st, 'stage');
+
+    if (state.streak >= 2) {
+      el.streakChip.textContent = `연속 성공 ${state.streak}회!`;
+      el.streakChip.classList.add('visible');
+    } else {
+      el.streakChip.classList.remove('visible');
+    }
+
+    const effOk = state.devMode ? 100 : st.ok;
+    const effBrk = state.devMode ? 0 : st.brk;
+    el.oddOk.textContent = isMax ? '-' : `${effOk}%`;
+    el.oddOkHint.textContent = isMax ? '' : (state.devMode ? '개발자 모드 · 확정 성공' : '유지 없음 · 바로 판정');
+    el.oddBreak.textContent = isMax ? '-' : `${effBrk}%`;
+    el.oddShardHint.textContent = (!isMax && effBrk > 0) ? `시 조각 +${st.shards}` : '';
+    const p2 = (effOk * 0.10).toFixed(1);
+    const p3 = (effOk * 0.03).toFixed(1);
+    if (isMax) {
+      el.bonusOdds.style.display = 'none';
+    } else if (state.level >= 20) {
+      el.bonusOdds.style.display = 'flex';
+      el.bonusOdds.innerHTML = '<span class="bonus-chip notice">20단계부터는 대성공 · 초대박이 없어요</span>';
+    } else if (state.level >= 15) {
+      el.bonusOdds.style.display = 'flex';
+      el.bonusOdds.innerHTML = `<span class="bonus-chip c2" id="chip-plus2">⚡ +2 대성공 ${p2}%</span><span class="bonus-chip notice">15단계부터는 초대박이 없어요</span>`;
+    } else {
+      el.bonusOdds.style.display = 'flex';
+      el.bonusOdds.innerHTML = `<span class="bonus-chip c2" id="chip-plus2">⚡ +2 대성공 ${p2}%</span><span class="bonus-chip c3" id="chip-plus3">🌟 +3 초대박 ${p3}%</span>`;
+    }
+
+    el.godVaultBox.classList.toggle('visible', isMax);
+    el.godVaultBox.classList.toggle('v26', is26);
+    if (is26) {
+      el.godVaultInfo.textContent = `김병철을 초월한 김병철! 현재 저장된 수: ${fmt(state.saved26)}개`;
+      el.btnSaveGod.textContent = '26단계 저장하고 새로 키우기';
+      el.btnTranscend26.classList.remove('visible');
+    } else if (isMax) {
+      el.godVaultInfo.textContent = `전지전능한 창조주 도달! 현재 저장된 수: ${fmt(state.savedGods)}개`;
+      el.btnSaveGod.textContent = '25단계 저장하고 새로 키우기';
+      el.btnTranscend26.classList.toggle('visible', state.savedGods >= 1);
+      el.btnTranscend26.disabled = state.busy || state.savedGods < 1;
+      el.btnTranscend26.textContent = state.devMode
+        ? '⚡ 초월 강화 도전 (100% DEV · 저장된 25단계 1개 소모)'
+        : '⚡ 초월 강화 도전 (50% · 저장된 25단계 1개 소모)';
+    } else {
+      el.btnTranscend26.classList.remove('visible');
+    }
+
+    el.savedBadgesRow.classList.toggle('visible', state.savedGods > 0 || state.saved26 > 0 || state.devMode);
+    el.godCountBadge.classList.toggle('visible', state.savedGods > 0);
+    el.godCountBadge.textContent = `👑 25단계 저장 ${fmt(state.savedGods)}개`;
+    el.godCountBadge26.classList.toggle('visible', state.saved26 > 0);
+    el.godCountBadge26.textContent = `🌌 26단계 저장 ${fmt(state.saved26)}개`;
+    el.devModeBadge.classList.toggle('visible', state.devMode);
+
+    el.segOk.style.width = isMax ? '100%' : `${effOk}%`;
+    el.segBreak.style.width = isMax ? '0%' : `${effBrk}%`;
+
+    el.shieldCount.textContent = `${state.scrolls}장`;
+    const canShield = !isMax && st.brk > 0 && state.scrolls > 0;
+    if (!canShield && state.useShield && (state.scrolls === 0 || isMax)) state.useShield = false;
+    el.shieldRow.classList.toggle('active', state.useShield && canShield);
+    el.shieldRow.classList.toggle('disabled', !canShield);
+    el.shieldRow.setAttribute('aria-checked', String(state.useShield && canShield));
+
+    el.btnSell.disabled = state.busy || st.sell <= 0;
+    el.sellPrice.textContent = st.sell > 0 ? `+${fmt(st.sell)} 먹이` : '판매 불가';
+
+    el.btnEnhance.classList.toggle('max-btn', isMax);
+    if (is26) {
+      el.enhanceLabel.textContent = '초월극 등극!';
+      el.enhanceCost.textContent = '판매해서 5,000만 먹이 획득';
+      el.btnEnhance.disabled = true;
+    } else if (isMax) {
+      el.enhanceLabel.textContent = '창조주 등극!';
+      el.enhanceCost.textContent = '판매해서 1,500만 먹이 획득';
+      el.btnEnhance.disabled = true;
+    } else {
+      el.enhanceLabel.textContent = '먹이 주고 강화!';
+      el.enhanceCost.textContent = `${fmt(st.cost)} 먹이`;
+      el.btnEnhance.disabled = state.busy || state.food < st.cost;
+    }
+
+    const needsRescue = !isMax && state.food < st.cost && st.sell <= 0;
+    el.btnRescue.classList.toggle('visible', needsRescue);
+  }
+
+  function persistAll() {
+    writeKey(K.food, String(state.food));
+    writeKey(K.shards, String(state.shards));
+    writeKey(K.level, String(state.level));
+    writeKey(K.maxLevel, String(state.maxLevel));
+    writeKey(K.scrolls, String(state.scrolls));
+    writeKey(K.savedGods, String(state.savedGods));
+    writeKey(K.saved26, String(state.saved26));
+    writeKey(K.devMode, state.devMode ? '1' : '0');
+    writeKey(K.discovered, state.discovered);
+    writeKey(K.stats, state.stats);
+  }
+
+  // ---- Actions ----
+  function doEnhance() {
+    if (state.busy || state.level >= 25) return;
+    const st = STAGES[state.level - 1];
+    if (state.food < st.cost) {
+      setLog('먹이가 부족해요! 김병철을 판매하거나 급식실 알바를 해 보세요.');
+      return;
+    }
+
+    state.busy = true;
+    state.food -= st.cost;
+    state.stats.attempts += 1;
+    popPill(el.foodPill);
+    sfxNom();
+    el.btnEnhance.disabled = true;
+    el.btnSell.disabled = true;
+    el.heroWrap.classList.remove('hit-ok', 'hit-super', 'hit-jackpot', 'hit-stay', 'hit-break');
+    el.shockwave.className = 'shockwave';
+    el.heroWrap.classList.add('charging');
+
+    const suspense = state.level >= 10 ? 540 : state.level >= 5 ? 380 : 180;
+
+    setTimeout(() => {
+      el.heroWrap.classList.remove('charging');
+      const roll = Math.random() * 100;
+
+      if (state.devMode || roll < st.ok) {
+        // 1~14: +3 (3%) & +2 (10%). 15~19: +2 (10%) only. 20+: +1 only.
+        let rawJump = 1;
+        let tier = 'ok';
+        if (state.level < 15) {
+          const sub = Math.random();
+          if (sub < 0.03) {
+            rawJump = 3;
+            tier = 'jackpot';
+          } else if (sub < 0.13) {
+            rawJump = 2;
+            tier = 'super';
+          }
+        } else if (state.level < 20) {
+          if (Math.random() < 0.10) {
+            rawJump = 2;
+            tier = 'super';
+          }
+        }
+
+        const oldLv = state.level;
+        const actualJump = Math.min(rawJump, 25 - oldLv);
+        state.level = oldLv + actualJump;
+        state.streak += 1;
+        state.stats.successes += 1;
+
+        // Discover every intermediate stage passed & award milestone protection scrolls
+        let bonusMsg = '';
+        for (let lv = oldLv + 1; lv <= state.level; lv++) {
+          if (!state.discovered.includes(lv)) {
+            state.discovered.push(lv);
+            if (lv === 5 || lv === 10 || lv === 15) {
+              state.scrolls += 1;
+              bonusMsg = ' · 보호권 +1장!';
+            }
+          }
+        }
+        state.discovered.sort((a, b) => a - b);
+        if (state.level > state.maxLevel) state.maxLevel = state.level;
+
+        const nextSt = STAGES[state.level - 1];
+
+        if (tier === 'jackpot' && actualJump >= 2) {
+          sfxJackpot();
+          flashScreen('flash-jackpot');
+          shake('shake-lg');
+          void el.shockwave.offsetWidth;
+          el.shockwave.className = 'shockwave go-jackpot';
+          spawnBurst(36, '#ffe885', 9.5, 0.09);
+          spawnBurst(28, '#ff70d9', 8.5, 0.11);
+          spawnBurst(28, '#66e3ff', 8.5, 0.11);
+          showBanner(`🌟 초대박! +${actualJump}단계!!`, 'jackpot');
+          setLog(`<span class="ok">초대박(+${actualJump})!</span> +${state.level} ${nextSt.name} 등극${bonusMsg}`);
+          state.busy = false;
+          persistAll();
+          render();
+          el.heroWrap.classList.add('hit-jackpot');
+          setTimeout(() => el.heroWrap.classList.remove('hit-jackpot'), 1080);
+        } else if (tier === 'super' && actualJump >= 2) {
+          sfxSuper();
+          flashScreen('flash-super');
+          shake('shake-lg');
+          void el.shockwave.offsetWidth;
+          el.shockwave.className = 'shockwave go-super';
+          spawnBurst(30, '#6ee8ff', 7.5, 0.1);
+          spawnBurst(22, '#ffe38f', 6.8, 0.12);
+          showBanner(`⚡ 대성공! +${actualJump}단계!`, 'super');
+          setLog(`<span class="ok">대성공(+${actualJump})!</span> +${state.level} ${nextSt.name} 진화${bonusMsg}`);
+          state.busy = false;
+          persistAll();
+          render();
+          el.heroWrap.classList.add('hit-super');
+          setTimeout(() => el.heroWrap.classList.remove('hit-super'), 750);
+        } else {
+          sfxSuccess(state.level);
+          flashScreen('flash-ok');
+          shake(state.level >= 10 ? 'shake-lg' : 'shake-sm');
+          spawnBurst(state.level >= 10 ? 38 : 22, nextSt.rColor, state.level >= 10 ? 8 : 5.5, 0.12);
+          spawnBurst(14, '#ffe89a', 6, 0.1);
+          showBanner(`+${state.level} 진화!`, 'ok');
+          setLog(`<span class="ok">성공!</span> 먹이를 먹고 +${state.level} ${nextSt.name} 탄생${bonusMsg}`);
+          state.busy = false;
+          persistAll();
+          render();
+          el.heroWrap.classList.add('hit-ok');
+          setTimeout(() => el.heroWrap.classList.remove('hit-ok'), 560);
+        }
+
+      } else {
+        if (state.useShield && state.scrolls > 0 && st.brk > 0) {
+          state.scrolls -= 1;
+          state.stats.keeps += 1;
+          state.streak = 0;
+          if (state.scrolls === 0) state.useShield = false;
+          sfxShield();
+          spawnBurst(26, '#6bc4ff', 6.5, 0.08);
+          showBanner('보호권 발동!', 'shield');
+          setLog(`<span class="shield">보호 성공!</span> 김병철이 무사히 살아남았어요.`);
+
+          state.busy = false;
+          persistAll();
+          render();
+          el.heroWrap.classList.add('hit-stay');
+          setTimeout(() => el.heroWrap.classList.remove('hit-stay'), 380);
+        } else {
+          const brokenName = `+${state.level} ${st.name}`;
+          const earnedShards = st.shards;
+          state.streak = 0;
+          state.stats.destroys += 1;
+          state.shards += earnedShards;
+          state.stats.totalShards += earnedShards;
+
+          sfxBreak();
+          flashScreen('flash-break');
+          shake('shake-lg');
+          spawnBurst(36, '#ff5c8a', 8.5, 0.22);
+          spawnBurst(20, '#ff8f70', 7, 0.26);
+          showBanner(`파괴… 조각 +${earnedShards}!`, 'break');
+          el.heroWrap.classList.add('hit-break');
+          popPill(el.shardPill);
+
+          setTimeout(() => {
+            el.heroWrap.classList.remove('hit-break');
+            state.level = 1;
+            state.useShield = false;
+            state.busy = false;
+            setLog(`<span class="break">파괴됨</span> ${brokenName} → <span class="shard">김병철 조각 +${earnedShards}개</span> 획득!`);
+            persistAll();
+            render();
+          }, 620);
+        }
+      }
+    }, suspense);
+  }
+
+  function doSell() {
+    if (state.busy) return;
+    const st = STAGES[state.level - 1];
+    if (st.sell <= 0) return;
+
+    const earned = st.sell;
+    const soldName = `+${state.level} ${st.name}`;
+    state.food += earned;
+    state.stats.totalEarned += earned;
+    state.level = 1;
+    state.streak = 0;
+    state.useShield = false;
+
+    sfxCoin();
+    popPill(el.foodPill);
+    spawnBurst(20, '#ffcf5c', 5.5, 0.14);
+    showBanner(`+${fmt(earned)} 먹이`, 'ok');
+    setLog(`<span class="ok">판매 완료!</span> ${soldName}을(를) 먹이 ${fmt(earned)}개와 바꿨어요.`);
+    persistAll();
+    render();
+  }
+
+  function doSaveGod() {
+    if (state.busy || state.level < 25) return;
+    if (state.level >= 26) {
+      state.saved26 += 1;
+      state.level = 1;
+      state.streak = 0;
+      state.useShield = false;
+      sfxJackpot();
+      flashScreen('flash-jackpot');
+      shake('shake-lg');
+      spawnBurst(42, '#ff8ff5', 9.5, 0.08);
+      spawnBurst(30, '#7cf7ff', 8.5, 0.1);
+      showBanner(`26단계 저장! (${state.saved26}개)`, 'jackpot');
+      setLog(`<span class="ok">초월 저장!</span> 김병철을 초월한 김병철 누적 ${fmt(state.saved26)}개 저장됨!`);
+    } else {
+      state.savedGods += 1;
+      state.level = 1;
+      state.streak = 0;
+      state.useShield = false;
+      sfxJackpot();
+      flashScreen('flash-jackpot');
+      shake('shake-lg');
+      spawnBurst(36, '#ffe885', 8.5, 0.09);
+      spawnBurst(24, '#ffffff', 7, 0.11);
+      showBanner(`25단계 저장! (${state.savedGods}개)`, 'jackpot');
+      setLog(`<span class="ok">신전 저장!</span> 전지전능한 창조주 김병철 누적 ${fmt(state.savedGods)}개 저장됨!`);
+    }
+    persistAll();
+    render();
+  }
+
+  function doTranscend26() {
+    if (state.busy || state.level !== 25 || state.savedGods < 1) return;
+    state.busy = true;
+    state.savedGods -= 1;
+    state.stats.attempts += 1;
+    el.btnTranscend26.disabled = true;
+    el.btnSaveGod.disabled = true;
+    el.btnSell.disabled = true;
+    el.heroWrap.classList.remove('hit-ok', 'hit-super', 'hit-jackpot', 'hit-stay', 'hit-break');
+    el.shockwave.className = 'shockwave';
+    el.heroWrap.classList.add('charging');
+    sfxNom();
+
+    setTimeout(() => {
+      el.heroWrap.classList.remove('charging');
+      el.btnSaveGod.disabled = false;
+      if (state.devMode || Math.random() < 0.50) {
+        state.level = 26;
+        state.streak += 1;
+        state.stats.successes += 1;
+        if (!state.discovered.includes(26)) state.discovered.push(26);
+        state.discovered.sort((a, b) => a - b);
+        if (state.maxLevel < 26) state.maxLevel = 26;
+        sfxJackpot();
+        flashScreen('flash-jackpot');
+        shake('shake-lg');
+        void el.shockwave.offsetWidth;
+        el.shockwave.className = 'shockwave go-jackpot';
+        spawnBurst(48, '#ff8ff5', 10.5, 0.08);
+        spawnBurst(36, '#7cf7ff', 9.5, 0.1);
+        spawnBurst(30, '#ffe885', 9, 0.1);
+        showBanner('🌌 김병철 초월 성공!!', 'jackpot');
+        setLog(state.devMode
+          ? '<span class="ok">개발자 모드 확정!</span> +26 <b>김병철을 초월한 김병철</b> 강림!!'
+          : '<span class="ok">기적의 50%!</span> +26 <b>김병철을 초월한 김병철</b> 강림!!');
+        state.busy = false;
+        persistAll();
+        render();
+        el.heroWrap.classList.add('hit-jackpot');
+        setTimeout(() => el.heroWrap.classList.remove('hit-jackpot'), 1100);
+      } else {
+        const earnedShards = 800;
+        state.streak = 0;
+        state.stats.destroys += 1;
+        state.shards += earnedShards;
+        state.stats.totalShards += earnedShards;
+        sfxBreak();
+        flashScreen('flash-break');
+        shake('shake-lg');
+        spawnBurst(40, '#ff5c8a', 9, 0.2);
+        spawnBurst(28, '#ff8ff5', 8, 0.22);
+        showBanner(`초월 실패… 조각 +${earnedShards}!`, 'break');
+        el.heroWrap.classList.add('hit-break');
+        popPill(el.shardPill);
+        setTimeout(() => {
+          el.heroWrap.classList.remove('hit-break');
+          state.level = 1;
+          state.useShield = false;
+          state.busy = false;
+          setLog(`<span class="break">초월 실패</span> 저장된 25단계 1개 소멸 → <span class="shard">김병철 조각 +${earnedShards}개</span> 획득!`);
+          persistAll();
+          render();
+        }, 650);
+      }
+    }, 680);
+  }
+
+  function doRescue() {
+    state.food += 6;
+    sfxCoin();
+    popPill(el.foodPill);
+    showBanner('+6 먹이', 'ok');
+    setLog('급식실 알바로 <span class="ok">먹이 6개</span>를 챙겼어요!');
+    writeKey(K.food, String(state.food));
+    render();
+  }
+
+  function toggleShield() {
+    const st = STAGES[state.level - 1];
+    if (state.level >= 25 || st.brk <= 0 || state.scrolls <= 0) return;
+    state.useShield = !state.useShield;
+    render();
+  }
+
+  // ---- Modals ----
+  function renderCodex() {
+    const has26 = state.discovered.includes(26);
+    const visibleStages = STAGES.filter(st => st.lv <= 25 || has26);
+    document.getElementById('codex-grid').innerHTML = visibleStages.map(st => {
+      const unlocked = state.discovered.includes(st.lv);
+      const isCur = st.lv === state.level;
+      return `
+        <div class="codex-card ${unlocked ? '' : 'locked'} ${isCur ? 'current' : ''}">
+          <span class="codex-lv" style="color:${unlocked ? st.rColor : 'var(--text-mute)'}">+${st.lv}</span>
+          <div class="codex-svg">${heroSvg(st, 'cx')}</div>
+          <div class="codex-name">${unlocked ? st.name : '???'}</div>
+          <div class="codex-price">${unlocked && st.sell > 0 ? fmt(st.sell) + ' 먹이' : ''}</div>
+          <div class="codex-shard">${unlocked && st.ok > 0 ? '성공 ' + st.ok + '%' : ''}${unlocked && st.ok > 0 && st.shards > 0 ? ' · ' : ''}${unlocked && st.shards > 0 ? '파괴 +' + st.shards + '조각' : ''}</div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderShop() {
+    document.getElementById('buy-shard-1').disabled = state.shards < 15;
+    document.getElementById('buy-shard-3').disabled = state.shards < 40;
+    document.getElementById('buy-food-1').disabled = state.food < 7500;
+    const rate = state.stats.attempts > 0
+      ? Math.round((state.stats.successes / state.stats.attempts) * 100)
+      : 0;
+    const godStatHtml =
+      (state.savedGods > 0 ? `<div class="stat-box"><div class="stat-label">저장된 25단계</div><div class="stat-val" style="color:#ffe885">${fmt(state.savedGods)}개</div></div>` : '') +
+      (state.saved26 > 0 ? `<div class="stat-box"><div class="stat-label">저장된 26단계</div><div class="stat-val" style="color:#f2b3ff">${fmt(state.saved26)}개</div></div>` : '');
+    document.getElementById('stat-grid').innerHTML = `
+      <div class="stat-box"><div class="stat-label">최고 강화 기록</div><div class="stat-val" style="color:var(--food)">+${state.maxLevel}</div></div>
+      <div class="stat-box"><div class="stat-label">보유 김병철 조각</div><div class="stat-val" style="color:var(--shard)">${fmt(state.shards)}개</div></div>
+      <div class="stat-box"><div class="stat-label">보유 보호권</div><div class="stat-val" style="color:var(--shield)">${state.scrolls}장</div></div>
+      <div class="stat-box"><div class="stat-label">누적 획득 조각</div><div class="stat-val" style="color:var(--shard)">${fmt(state.stats.totalShards)}개</div></div>
+      <div class="stat-box"><div class="stat-label">총 강화 / 성공률</div><div class="stat-val" style="color:var(--ok)">${fmt(state.stats.attempts)}회 · ${rate}%</div></div>
+      <div class="stat-box"><div class="stat-label">파괴 횟수</div><div class="stat-val" style="color:var(--danger)">${fmt(state.stats.destroys)}회</div></div>
+      ${godStatHtml}
+    `;
+    const rBtn = document.getElementById('btn-reset');
+    state.resetConfirm = false;
+    rBtn.classList.remove('confirm');
+    rBtn.textContent = '기록 처음부터 다시 시작하기';
+  }
+
+  function buyWithShards(count, cost) {
+    if (state.shards < cost) return;
+    state.shards -= cost;
+    state.scrolls += count;
+    sfxShield();
+    popPill(el.shardPill);
+    writeKey(K.shards, String(state.shards));
+    writeKey(K.scrolls, String(state.scrolls));
+    render();
+    renderShop();
+    setLog(`<span class="shard">조각 교환!</span> 보호권 ${count}장을 얻었어요.`);
+  }
+
+  function buyWithFood(count, cost) {
+    if (state.food < cost) return;
+    state.food -= cost;
+    state.scrolls += count;
+    sfxCoin();
+    popPill(el.foodPill);
+    writeKey(K.food, String(state.food));
+    writeKey(K.scrolls, String(state.scrolls));
+    render();
+    renderShop();
+    setLog(`<span class="shield">구매 완료!</span> 먹이 ${fmt(cost)}개로 보호권 ${count}장을 챙겼어요.`);
+  }
+
+  function openSheet(id) {
+    if (id === 'codex-sheet') renderCodex();
+    if (id === 'shop-sheet') renderShop();
+    document.getElementById(id).classList.add('open');
+  }
+  function closeSheet(id) {
+    document.getElementById(id).classList.remove('open');
+  }
+
+  el.btnEnhance.addEventListener('click', doEnhance);
+  el.heroWrap.addEventListener('click', doEnhance);
+  el.btnSell.addEventListener('click', doSell);
+  el.btnSaveGod.addEventListener('click', doSaveGod);
+  el.btnTranscend26.addEventListener('click', doTranscend26);
+  el.btnRescue.addEventListener('click', doRescue);
+  el.shieldRow.addEventListener('click', toggleShield);
+  el.shieldRow.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleShield(); }
+  });
+
+  document.getElementById('btn-codex').addEventListener('click', () => openSheet('codex-sheet'));
+  document.getElementById('btn-shop').addEventListener('click', () => openSheet('shop-sheet'));
+
+  document.querySelectorAll('[data-close]').forEach(btn => {
+    btn.addEventListener('click', () => closeSheet(btn.dataset.close));
+  });
+  document.querySelectorAll('.sheet-backdrop').forEach(bd => {
+    bd.addEventListener('click', e => {
+      if (e.target === bd) bd.classList.remove('open');
+    });
+  });
+
+  document.getElementById('buy-shard-1').addEventListener('click', () => buyWithShards(1, 15));
+  document.getElementById('buy-shard-3').addEventListener('click', () => buyWithShards(3, 40));
+  document.getElementById('buy-food-1').addEventListener('click', () => buyWithFood(1, 7500));
+
+  function applyDevCode() {
+    const input = document.getElementById('dev-code-input');
+    const msg = document.getElementById('dev-code-msg');
+    const val = (input.value || '').trim().toLowerCase();
+    if (val === 'byungchul') {
+      state.devMode = true;
+      writeKey(K.devMode, '1');
+      input.value = '';
+      msg.className = 'code-msg ok';
+      msg.textContent = '개발자 모드 ON! 모든 강화 성공 확률 100% (초기화 시 해제)';
+      sfxSuper();
+      render();
+      setLog('<span class="ok">개발자 모드 활성화!</span> 모든 성공 확률이 100%가 되었어요.');
+    } else {
+      msg.className = 'code-msg err';
+      msg.textContent = '일치하지 않는 코드예요.';
+      sfxStay();
+    }
+  }
+  document.getElementById('btn-dev-code').addEventListener('click', applyDevCode);
+  document.getElementById('dev-code-input').addEventListener('keydown', e => {
+    if (e.key === 'Enter') applyDevCode();
+  });
+
+  document.getElementById('btn-reset').addEventListener('click', () => {
+    const btn = document.getElementById('btn-reset');
+    if (!state.resetConfirm) {
+      state.resetConfirm = true;
+      btn.classList.add('confirm');
+      btn.textContent = '정말 초기화할까요? 한 번 더 탭하면 처음부터 시작해요';
+      return;
+    }
+    state = {
+      ...state,
+      food: 50,
+      shards: 0,
+      level: 1,
+      maxLevel: 1,
+      scrolls: 2,
+      savedGods: 0,
+      saved26: 0,
+      devMode: false,
+      discovered: [1],
+      stats: { attempts: 0, successes: 0, keeps: 0, destroys: 0, totalEarned: 0, totalShards: 0 },
+      useShield: false,
+      streak: 0,
+      resetConfirm: false
+    };
+    persistAll();
+    const cm = document.getElementById('dev-code-msg');
+    if (cm) { cm.className = 'code-msg'; cm.textContent = ''; }
+    closeSheet('shop-sheet');
+    render();
+    setLog('세마고 교정에서 김병철과 처음부터 다시 시작해요!');
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
