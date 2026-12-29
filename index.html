@@ -61,6 +61,22 @@
     font-family: var(--font-body);
     overflow: hidden;
     overscroll-behavior: none;
+    touch-action: manipulation;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  /* Mobile zoom prevention: kill double-tap zoom on controls while keeping taps snappy.
+     (Scrollable containers such as .sheet-body keep default touch-action so scrolling works.) */
+  button, a, [role="button"], [role="switch"], .btn, input, select, textarea {
+    touch-action: manipulation;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  input, textarea {
+    -webkit-user-select: text;
+    user-select: text;
   }
 
   /* Full-screen 세마고등학교 sunset backdrop */
@@ -2406,6 +2422,18 @@
   });
 
   render();
+})();
+</script>
+<script>
+/* Mobile zoom prevention: block pinch / double-tap zoom (iOS Safari + Android) without touching single-tap clicks */
+(function () {
+  document.addEventListener('dblclick', function (e) { e.preventDefault(); }, { passive: false });
+  ['gesturestart', 'gesturechange', 'gestureend'].forEach(function (evt) {
+    document.addEventListener(evt, function (e) { e.preventDefault(); }, { passive: false });
+  });
+  document.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches.length > 1) e.preventDefault();
+  }, { passive: false });
 })();
 </script>
 </body>
