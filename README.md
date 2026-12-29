@@ -6,4 +6,4 @@
 `index.html` 하나만 있으면 바로 플레이할 수 있어요. (별도 설치나 서버가 필요 없어요.)
 
 ## GitHub Pages
-저장소 이름: `kim-byungchul-game` · 배포 주소: https://d8gmwd4bmf-cell.github.io/kim-byungchul-game/
+저장소 이름: `Kim-byung-chul-game` · 배포 주소: https://d8gmwd4bmf-cell.github.io/Kim-byung-chul-game/
